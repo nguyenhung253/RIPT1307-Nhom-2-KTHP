@@ -4,6 +4,7 @@ import {
   EditFilled,
   EyeFilled,
   EyeOutlined,
+  LinkOutlined,
   MessageOutlined,
   PlusOutlined,
   PushpinFilled,
@@ -12,6 +13,7 @@ import {
   UpOutlined,
 } from '@ant-design/icons';
 import { history } from '@umijs/max';
+import { useEffect, useState } from 'react';
 import {
   Avatar,
   Button,
@@ -21,11 +23,24 @@ import {
   Row,
   Space,
   Tag,
+  Tooltip,
   Typography,
+  message,
 } from 'antd';
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
+
+type CreatedPost = {
+  id: number;
+  title: string;
+  content: string;
+  tags: string[];
+  voteCount: number;
+  answerCount: number;
+  commentCount: number;
+  createdAt: string;
+};
 
 const mockPosts = [
   {
@@ -228,6 +243,47 @@ const mockPopularTags = [
 ];
 
 const HomePage = () => {
+  const [createdPosts, setCreatedPosts] = useState<CreatedPost[]>([]);
+  const handleCopyPostLink = (postId: number) => {
+    const postLink = `${window.location.origin}/post/${postId}`;
+
+    navigator.clipboard.writeText(postLink);
+
+    message.success('Đã sao chép liên kết bài viết');
+  };
+
+  useEffect(() => {
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+      setCreatedPosts(posts);
+    }
+  }, []);
+
+  const displayPosts = [
+    ...createdPosts.map((post) => ({
+      id: post.id,
+      author: 'Bạn',
+      avatar: 'M',
+      time: 'vừa xong',
+      readTime: '1 phút đọc',
+      title: post.title,
+      excerpt: '',
+      tags: post.tags,
+      pinned: false,
+      stats: {
+        views: 0,
+        bookmarks: 0,
+        comments: post.commentCount,
+        upvotes: post.voteCount,
+      },
+    })),
+    ...mockPosts.map((post) => ({
+      ...post,
+      excerpt: '',
+    })),
+  ];
   return (
     <>
       <div className={styles.container}>
@@ -235,7 +291,13 @@ const HomePage = () => {
           {/* Left Column - Main Feed */}
           <Col xs={24} md={17}>
             <div className={styles.feedContainer}>
-              {mockPosts.map((post, index) => (
+              <Title level={3} style={{ marginBottom: 16 }}>
+                Bài viết mới nhất
+              </Title>
+
+              {displayPosts.map((post, index) => (
+
+
                 <div key={post.id} className={styles.postItem}>
                   {index !== 0 && <Divider className={styles.divider} />}
                   <Row wrap={false}>
@@ -269,9 +331,22 @@ const HomePage = () => {
                           <Text type="secondary" className={styles.metaText}>
                             {post.readTime}
                           </Text>
-                          <Text type="secondary" className={styles.metaText}>
-                            🔗
-                          </Text>
+                          <Tooltip title="Sao chép liên kết">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<LinkOutlined />}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleCopyPostLink(post.id);
+                              }}
+                              style={{
+                                color: '#8c8c8c',
+                                padding: 0,
+                                height: 'auto',
+                              }}
+                            />
+                          </Tooltip>
                         </Space>
                         {post.pinned && (
                           <PushpinFilled style={{ color: '#5488c7' }} />
@@ -284,6 +359,7 @@ const HomePage = () => {
                       >
                         {post.title}
                       </Title>
+
                       <div
                         className={styles.tags}
                         style={{ marginBottom: post.stats ? 16 : 0 }}
@@ -310,36 +386,44 @@ const HomePage = () => {
                           }}
                         >
                           <Space size="large">
-                            <span
-                              style={{
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 6,
-                              }}
-                            >
-                              <EyeOutlined /> {post.stats.views}
-                            </span>
-                            <span
-                              style={{
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 6,
-                              }}
-                            >
-                              <BookOutlined /> {post.stats.bookmarks}
-                            </span>
-                            <span
-                              style={{
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 6,
-                              }}
-                            >
-                              <MessageOutlined /> {post.stats.comments}
-                            </span>
+                            <Tooltip title={`Lượt xem: ${post.stats.views}`}>
+                              <span
+                                style={{
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                }}
+                              >
+                                <EyeOutlined /> {post.stats.views}
+                              </span>
+                            </Tooltip>
+
+                            <Tooltip title={`Bookmark: ${post.stats.bookmarks}`}>
+                              <span
+                                style={{
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                }}
+                              >
+                                <BookOutlined /> {post.stats.bookmarks}
+                              </span>
+                            </Tooltip>
+
+                            <Tooltip title={`Bình luận: ${post.stats.comments}`}>
+                              <span
+                                style={{
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                }}
+                              >
+                                <MessageOutlined /> {post.stats.comments}
+                              </span>
+                            </Tooltip>
                           </Space>
                           <Space>
                             <span
