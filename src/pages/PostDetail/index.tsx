@@ -18,6 +18,8 @@ import {
   Card,
   Col,
   Divider,
+  Form,
+  Input,
   Row,
   Space,
   Tag,
@@ -28,6 +30,34 @@ import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
 
+type ReplyItem = {
+  id: number;
+  content: string;
+  author: string;
+  createdAt: string;
+  voteCount?: number;
+};
+
+type CommentItem = {
+  id: number;
+  content: string;
+  author: string;
+  createdAt: string;
+  voteCount?: number;
+  replies?: ReplyItem[];
+};
+
+type CreatedPost = {
+  id: number;
+  title: string;
+  content: string;
+  tags: string[];
+  voteCount: number;
+  answerCount: number;
+  commentCount: number;
+  comments?: CommentItem[];
+  createdAt: string;
+};
 // Mock data cho bài viết liên quan
 const relatedPosts = [
   {
@@ -98,9 +128,9 @@ const mockComments = [
 ];
 
 const PostDetail: React.FC = () => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { id } = useParams();
   const [showAvatar, setShowAvatar] = useState(false);
+  const [currentPost, setCurrentPost] = useState<CreatedPost | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -115,6 +145,406 @@ const PostDetail: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const foundPost = posts.find((post) => String(post.id) === id);
+
+      if (foundPost) {
+        setCurrentPost(foundPost);
+      }
+    }
+  }, [id]);
+
+  const handleVotePost = (value: 1 | -1) => {
+    if (!currentPost) {
+      return;
+    }
+
+    const updatedPost: CreatedPost = {
+      ...currentPost,
+      voteCount: currentPost.voteCount + value,
+    };
+
+    setCurrentPost(updatedPost);
+
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const updatedPosts = posts.map((post) => {
+        if (post.id === updatedPost.id) {
+          return updatedPost;
+        }
+
+        return post;
+      });
+
+      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
+    }
+  };
+  const handleAddComment = (content: string) => {
+    if (!currentPost || !content.trim()) {
+      return;
+    }
+
+    const newComment: CommentItem = {
+      id: Date.now(),
+      content: content.trim(),
+      author: 'Bạn',
+      voteCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedPost: CreatedPost = {
+      ...currentPost,
+      comments: [...(currentPost.comments || []), newComment],
+      commentCount: (currentPost.commentCount || 0) + 1,
+    };
+
+    setCurrentPost(updatedPost);
+
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const updatedPosts = posts.map((post) => {
+        if (post.id === updatedPost.id) {
+          return updatedPost;
+        }
+
+        return post;
+      });
+
+      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
+    }
+  };
+
+  const handleAddReply = (commentId: number, content: string) => {
+    if (!currentPost || !content.trim()) {
+      return;
+    }
+
+    const newReply: ReplyItem = {
+      id: Date.now(),
+      content: content.trim(),
+      author: 'Bạn',
+      voteCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    const updatedComments = (currentPost.comments || []).map((comment) => {
+      if (comment.id === commentId) {
+        return {
+          ...comment,
+          replies: [...(comment.replies || []), newReply],
+        };
+      }
+
+      return comment;
+    });
+
+    const updatedPost: CreatedPost = {
+      ...currentPost,
+      comments: updatedComments,
+      commentCount: (currentPost.commentCount || 0) + 1,
+    };
+
+    setCurrentPost(updatedPost);
+
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const updatedPosts = posts.map((post) => {
+        if (post.id === updatedPost.id) {
+          return updatedPost;
+        }
+
+        return post;
+      });
+
+      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
+    }
+  };
+
+  const handleVoteComment = (commentId: number, value: 1 | -1) => {
+    if (!currentPost) {
+      return;
+    }
+
+    const updatedComments = (currentPost.comments || []).map((comment) => {
+      if (comment.id === commentId) {
+        return {
+          ...comment,
+          voteCount: (comment.voteCount || 0) + value,
+        };
+      }
+
+      return comment;
+    });
+
+    const updatedPost: CreatedPost = {
+      ...currentPost,
+      comments: updatedComments,
+    };
+
+    setCurrentPost(updatedPost);
+
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const updatedPosts = posts.map((post) => {
+        if (post.id === updatedPost.id) {
+          return updatedPost;
+        }
+
+        return post;
+      });
+
+      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
+    }
+  };
+
+  const handleVoteReply = (
+    commentId: number,
+    replyId: number,
+    value: 1 | -1,
+  ) => {
+    if (!currentPost) {
+      return;
+    }
+
+    const updatedComments = (currentPost.comments || []).map((comment) => {
+      if (comment.id === commentId) {
+        return {
+          ...comment,
+          replies: (comment.replies || []).map((reply) => {
+            if (reply.id === replyId) {
+              return {
+                ...reply,
+                voteCount: (reply.voteCount || 0) + value,
+              };
+            }
+
+            return reply;
+          }),
+        };
+      }
+
+      return comment;
+    });
+
+    const updatedPost: CreatedPost = {
+      ...currentPost,
+      comments: updatedComments,
+    };
+
+    setCurrentPost(updatedPost);
+
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+
+      const updatedPosts = posts.map((post) => {
+        if (post.id === updatedPost.id) {
+          return updatedPost;
+        }
+
+        return post;
+      });
+
+      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
+    }
+  };
+
+  if (currentPost) {
+    return (
+      <>
+        <div className={styles.container}>
+          <Row gutter={[32, 0]}>
+            <Col xs={24} md={18} style={{ margin: '0 auto' }}>
+              <Card>
+                <Space align="center" size="middle">
+                  <Avatar
+                    size={48}
+                    style={{
+                      backgroundColor: '#5488c7',
+                      color: '#fff',
+                      fontSize: 24,
+                    }}
+                  >
+                    M
+                  </Avatar>
+
+                  <div>
+                    <Text strong>Bạn</Text>
+                    <br />
+                    <Text type="secondary">Bài viết vừa tạo</Text>
+                  </div>
+                </Space>
+
+                <Title level={1} style={{ marginTop: 24 }}>
+                  {currentPost.title}
+                </Title>
+
+                <Paragraph style={{ fontSize: 16, whiteSpace: 'pre-line' }}>
+                  {currentPost.content}
+                </Paragraph>
+
+                <Space size={[8, 12]} wrap>
+                  {currentPost.tags.map((tag) => (
+                    <Tag key={tag}>{tag}</Tag>
+                  ))}
+                </Space>
+                <Divider />
+
+                <Space size="large">
+                  <Space>
+                    <Button
+                      type="text"
+                      icon={<CaretUpOutlined />}
+                      onClick={() => handleVotePost(1)}
+                    />
+
+                    <Text strong>{currentPost.voteCount}</Text>
+
+                    <Button
+                      type="text"
+                      icon={<CaretDownOutlined />}
+                      onClick={() => handleVotePost(-1)}
+                    />
+                  </Space>
+
+                  <span>
+                    <MessageOutlined /> {currentPost.commentCount}
+                  </span>
+                </Space>
+                <Title level={4}>Bình luận</Title>
+
+                <Form
+                  layout="vertical"
+                  onFinish={(values: { comment: string }) => {
+                    handleAddComment(values.comment);
+                  }}
+                >
+                  <Form.Item
+                    name="comment"
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Vui lòng nhập bình luận',
+                      },
+                    ]}
+                  >
+                    <Input.TextArea rows={3} placeholder="Nhập bình luận của bạn..." />
+                  </Form.Item>
+
+                  <Button type="primary" htmlType="submit">
+                    Gửi bình luận
+                  </Button>
+                </Form>
+
+                <Divider />
+
+                {(currentPost.comments || []).map((comment) => (
+                  <Card key={comment.id} size="small" style={{ marginBottom: 12 }}>
+                    <Text strong>{comment.author}</Text>
+
+                    <Paragraph style={{ marginTop: 8 }}>
+                      {comment.content}
+                    </Paragraph>
+                    <Space>
+                      <Button
+                        type="text"
+                        icon={<CaretUpOutlined />}
+                        onClick={() => handleVoteComment(comment.id, 1)}
+                      />
+
+                      <Text strong>{comment.voteCount || 0}</Text>
+
+                      <Button
+                        type="text"
+                        icon={<CaretDownOutlined />}
+                        onClick={() => handleVoteComment(comment.id, -1)}
+                      />
+                    </Space>
+
+                    {(comment.replies || []).map((reply) => (
+                      <Card
+                        key={reply.id}
+                        size="small"
+                        style={{ marginLeft: 24, marginTop: 8 }}
+                      >
+                        <Text strong>{reply.author}</Text>
+
+                        <Paragraph style={{ marginTop: 8, marginBottom: 8 }}>
+                          {reply.content}
+                        </Paragraph>
+
+                        <Space>
+                          <Button
+                            type="text"
+                            icon={<CaretUpOutlined />}
+                            onClick={() => handleVoteReply(comment.id, reply.id, 1)}
+                          />
+
+                          <Text strong>{reply.voteCount || 0}</Text>
+
+                          <Button
+                            type="text"
+                            icon={<CaretDownOutlined />}
+                            onClick={() => handleVoteReply(comment.id, reply.id, -1)}
+                          />
+                        </Space>
+                      </Card>
+                    ))}
+
+                    <Form
+                      layout="vertical"
+                      style={{ marginTop: 12 }}
+                      onFinish={(values: { reply: string }) => {
+                        handleAddReply(comment.id, values.reply);
+                      }}
+                    >
+                      <Form.Item
+                        name="reply"
+                        rules={[
+                          {
+                            required: true,
+                            message: 'Vui lòng nhập nội dung trả lời',
+                          },
+                        ]}
+                      >
+                        <Input.TextArea
+                          rows={2}
+                          placeholder="Trả lời bình luận này..."
+                        />
+                      </Form.Item>
+
+                      <Button htmlType="submit">Gửi trả lời</Button>
+                    </Form>
+                  </Card>
+                ))}
+
+              </Card>
+            </Col>
+          </Row>
+        </div>
+
+        <Footer />
+      </>
+    );
+  }
+
   return (
     <>
       <div className={styles.container}>
@@ -123,9 +553,8 @@ const PostDetail: React.FC = () => {
           <Col xs={0} md={2} className={styles.leftCol}>
             <div className={styles.floatingBar}>
               <div
-                className={`${styles.avatarWrapper} ${
-                  showAvatar ? styles.show : ''
-                }`}
+                className={`${styles.avatarWrapper} ${showAvatar ? styles.show : ''
+                  }`}
               >
                 <Avatar
                   size={48}
@@ -430,7 +859,7 @@ const PostDetail: React.FC = () => {
                       <Text type="secondary" className={styles.commentTime}>
                         {comment.time}
                       </Text>
-                    </div>
+                    </div>-
                     <Paragraph className={styles.commentText}>
                       {comment.content}
                     </Paragraph>

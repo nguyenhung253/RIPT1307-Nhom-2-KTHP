@@ -12,6 +12,7 @@ import {
   UpOutlined,
 } from '@ant-design/icons';
 import { history } from '@umijs/max';
+import { useEffect, useState } from 'react';
 import {
   Avatar,
   Button,
@@ -26,6 +27,17 @@ import {
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
+
+type CreatedPost = {
+  id: number;
+  title: string;
+  content: string;
+  tags: string[];
+  voteCount: number;
+  answerCount: number;
+  commentCount: number;
+  createdAt: string;
+};
 
 const mockPosts = [
   {
@@ -228,6 +240,43 @@ const mockPopularTags = [
 ];
 
 const HomePage = () => {
+  const [createdPosts, setCreatedPosts] = useState<CreatedPost[]>([]);
+
+  useEffect(() => {
+    const postsText = localStorage.getItem('qstack_posts');
+
+    if (postsText) {
+      const posts: CreatedPost[] = JSON.parse(postsText);
+      setCreatedPosts(posts);
+    }
+  }, []);
+
+  const displayPosts = [
+    ...createdPosts.map((post) => ({
+      id: post.id,
+      author: 'Bạn',
+      avatar: 'M',
+      time: 'vừa xong',
+      readTime: '1 phút đọc',
+      title: post.title,
+      excerpt:
+        post.content.length > 120
+          ? `${post.content.slice(0, 120)}...`
+          : post.content,
+      tags: post.tags,
+      pinned: false,
+      stats: {
+        views: 0,
+        bookmarks: 0,
+        comments: post.commentCount,
+        upvotes: post.voteCount,
+      },
+    })),
+    ...mockPosts.map((post) => ({
+      ...post,
+      excerpt: '',
+    })),
+  ];
   return (
     <>
       <div className={styles.container}>
@@ -235,7 +284,30 @@ const HomePage = () => {
           {/* Left Column - Main Feed */}
           <Col xs={24} md={17}>
             <div className={styles.feedContainer}>
-              {mockPosts.map((post, index) => (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 24,
+                }}
+              >
+                <Title level={3} style={{ margin: 0 }}>
+                  Bài viết mới nhất
+                </Title>
+
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => history.push('/post/create')}
+                >
+                  Tạo bài viết
+                </Button>
+              </div>
+
+              {displayPosts.map((post, index) => (
+
+
                 <div key={post.id} className={styles.postItem}>
                   {index !== 0 && <Divider className={styles.divider} />}
                   <Row wrap={false}>
@@ -284,6 +356,15 @@ const HomePage = () => {
                       >
                         {post.title}
                       </Title>
+                      {post.excerpt && (
+                        <Paragraph
+                          type="secondary"
+                          ellipsis={{ rows: 2 }}
+                          style={{ marginBottom: 12 }}
+                        >
+                          {post.excerpt}
+                        </Paragraph>
+                      )}
                       <div
                         className={styles.tags}
                         style={{ marginBottom: post.stats ? 16 : 0 }}
