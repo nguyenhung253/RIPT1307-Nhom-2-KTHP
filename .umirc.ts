@@ -27,11 +27,41 @@ export default defineConfig({
     {
       name: 'Thảo Luận',
       path: '/discussion',
-      component: './Home',
+      component: './Discussion',
+    },
+    {
+      path: '/chatroom',
+      component: './ChatRoomList',
+    },
+    { 
+      path: '/chatroom/:id',
+      component: './ChatRoom',
     },
     {
       path: '/post/:id',
       component: './PostDetail',
+    },
+    {
+      name: 'Đăng Nhập',
+      path: '/login',
+      component: './Auth/Login',
+      layout: false,
+    },
+    {
+      name: 'Đăng Ký',
+      path: '/auth/register',
+      component: './Auth/Register',
+      layout: false,
+    },
+    {
+      name: 'Quên Mật Khẩu',
+      path: '/auth/forgot',
+      component: './Auth/Forgot',
+      layout: false,
+    },
+    {
+      path: '/profile',
+      component: './Profile',
     },
   ],
   npmClient: 'pnpm',

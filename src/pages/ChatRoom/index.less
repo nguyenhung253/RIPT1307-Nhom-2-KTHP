@@ -1,0 +1,117 @@
+.layout {
+  height: calc(100vh - 64px);
+  background: #f5f7fb;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== HEADER ===== */
+.header {
+  padding: 16px 28px;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ===== BACK BUTTON ===== */
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.backButton {
+  border-radius: 8px;
+  height: 38px;
+
+  &:hover {
+    background: #f5f9ff !important;
+    color: #5488c7 !important;
+  }
+}
+
+/* ===== MESSAGES AREA ===== */
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ===== ROW ===== */
+.messageRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* message của mình */
+.mine {
+  justify-content: flex-end;
+
+  .messageBubble {
+    background: linear-gradient(135deg, #5488c7, #6aa9ff);
+    color: white;
+    border-bottom-right-radius: 6px;
+
+    .messageUser {
+      color: rgba(255, 255, 255, 0.75);
+    }
+  }
+}
+
+/* ===== BUBBLE ===== */
+.messageBubble {
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+
+  word-wrap: break-word;
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+/* username */
+.messageUser {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #5488c7;
+}
+
+/* ===== INPUT AREA ===== */
+.inputArea {
+  padding: 16px 28px;
+  background: white;
+  border-top: 1px solid #f0f0f0;
+
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* input đẹp hơn */
+.inputArea .ant-input {
+  border-radius: 10px;
+  height: 42px;
+}
+
+/* send button */
+.inputArea .ant-btn {
+  height: 42px;
+  border-radius: 10px;
+  background: #5488c7;
+  border: none;
+}
+
+.inputArea .ant-btn:hover {
+  background: #3f73b3 !important;
+}

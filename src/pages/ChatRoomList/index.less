@@ -1,0 +1,78 @@
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.subtitle {
+  color: #8c8c8c;
+  font-size: 15px;
+}
+
+/* ===== LIST WRAPPER ===== */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ===== CARD FULL WIDTH ===== */
+.roomCard {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid #f0f0f0;
+  background: #fff;
+
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 18px 20px;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    border-color: #d6e4ff;
+  }
+}
+
+/* LEFT AVATAR */
+.left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+
+/* TEXT AREA */
+.info {
+  display: flex;
+  flex-direction: column;
+}
+
+.roomName {
+  margin: 0 !important;
+  font-weight: 600;
+}
+
+.description {
+  color: #8c8c8c;
+  font-size: 13px;
+}
+
+/* RIGHT STATS */
+.right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: #666;
+  font-size: 13px;
+}
