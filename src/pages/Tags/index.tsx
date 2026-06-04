@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Row, Col, Card, Button, Select, Pagination } from 'antd';
-import { mockTagsData, TagItem } from './data'; // Import từ data.ts kế bên
+import { mockTagsData, TagItem } from './data'; 
 
 const { Option } = Select;
 
@@ -9,14 +9,10 @@ const TagsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 12; // Số lượng item hiển thị trên mỗi trang
 
-  // =========================================================
-  // LOGIC PHÂN TRANG: Chỉ lấy các item thuộc trang hiện tại
-  // =========================================================
   const indexOfLastItem = currentPage * pageSize;
   const indexOfFirstItem = indexOfLastItem - pageSize;
   const currentTags = tags.slice(indexOfFirstItem, indexOfLastItem);
 
-  // Xử lý logic bật/tắt trạng thái theo dõi khi bấm nút
   const handleFollowToggle = (id: string) => {
     setTags(prevTags =>
       prevTags.map(tag =>
@@ -28,7 +24,7 @@ const TagsPage: React.FC = () => {
   return (
     <div style={{ padding: '30px', background: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
       
-      {/* ---------------- THANH LỌC VÀ SẮP XẾP PHÍA TRÊN ---------------- */}
+
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
@@ -69,9 +65,8 @@ const TagsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ---------------- DANH SÁCH THẺ DẠNG LƯỚI (GRID) ---------------- */}
       <Row gutter={[32, 32]}>
-        {/* Thay vì map qua 'tags', ta map qua 'currentTags' đã được cắt nhỏ theo trang */}
+      
         {currentTags.map((tag) => (
           <Col xs={24} sm={12} md={8} lg={8} xl={8} key={tag.id}>
             <Card 
@@ -79,7 +74,7 @@ const TagsPage: React.FC = () => {
               bodyStyle={{ padding: '0px', display: 'flex', gap: '20px', alignItems: 'flex-start' }}
               style={{ background: 'transparent' }}
             >
-              {/* Khối Ảnh Logo bên trái */}
+            
               <div style={{ 
                 width: '100px', 
                 height: '100px', 
@@ -103,9 +98,9 @@ const TagsPage: React.FC = () => {
                 />
               </div>
 
-              {/* Khối nội dung chi tiết bên phải */}
+            
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: '2px' }}>
-                {/* Tên Thẻ & Icon RSS bằng SVG */}
+
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="#f97316" style={{ flexShrink: 0 }}>
                     <path d="M6.18 18c0 .55-.22 1.05-.59 1.41-.37.37-.86.59-1.41.59s-1.05-.22-1.41-.59C2.41 19.05 2.18 18.55 2.18 18s.23-1.05.59-1.41c.37-.37.86-.59 1.41-.59s1.05.22 1.41.59c.37.36.59.86.59 1.41zM2.18 8.44c6.38 0 11.56 5.17 11.56 11.56h-2.91c0-4.78-3.87-8.65-8.65-8.65V8.44zM2.18 2v3.01c8.27 0 15 6.72 15 15h2.91C20.09 9.94 12.06 2 2.18 2z"/>
@@ -115,12 +110,12 @@ const TagsPage: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Ngôi sao vàng biểu thị thẻ nổi bật */}
+
                 <div style={{ marginBottom: '8px', marginTop: '-4px' }}>
                   <span style={{ color: '#eab308', fontSize: '13px' }}>★</span>
                 </div>
 
-                {/* Các dòng số liệu thống kê */}
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '13px', color: '#64748b' }}>
                   <div>
                     <span style={{ fontWeight: 600, color: '#334155' }}>{tag.postsCount}</span> bài viết
@@ -133,7 +128,7 @@ const TagsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Nút Follow tương tác */}
+
                 <div style={{ marginTop: '10px' }}>
                   <Button 
                     type="default"
@@ -165,12 +160,12 @@ const TagsPage: React.FC = () => {
         ))}
       </Row>
 
-      {/* ---------------- THANH PHÂN TRANG PHÍA DƯỚI ---------------- */}
+     
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: '56px', marginBottom: '20px' }}>
         <Pagination 
           current={currentPage} 
           pageSize={pageSize} 
-          total={tags.length} // Nhận tổng số lượng phần tử thực tế (30) tự động chia thành 3 trang
+          total={tags.length} 
           onChange={(page) => setCurrentPage(page)}
           showSizeChanger={false}
         />
