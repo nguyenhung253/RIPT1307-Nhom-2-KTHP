@@ -31,12 +31,9 @@ export default defineConfig({
     },
     {
       path: '/chatroom',
-      component: './ChatRoomList',
-    },
-    { 
-      path: '/chatroom/:id',
       component: './ChatRoom',
     },
+    
     {
       path: '/post/:id',
       component: './PostDetail',
