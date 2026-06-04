@@ -1,8 +1,6 @@
 import type { Post, SortType } from '@/services/dashboard/types';
 
-/**
- * Filter posts by search keyword (title, author, tags)
- */
+
 export const filterPostsBySearch = (posts: Post[], keyword: string): Post[] => {
   const query = keyword.trim().toLowerCase();
   if (!query) return posts;
@@ -14,9 +12,7 @@ export const filterPostsBySearch = (posts: Post[], keyword: string): Post[] => {
   );
 };
 
-/**
- * Filter posts by selected tags (all tags must be present)
- */
+
 export const filterPostsByTags = (posts: Post[], selectedTags: string[]): Post[] => {
   if (!selectedTags.length) return posts;
   
@@ -25,9 +21,7 @@ export const filterPostsByTags = (posts: Post[], selectedTags: string[]): Post[]
   );
 };
 
-/**
- * Sort posts based on sort type
- */
+
 export const sortPosts = (posts: Post[], sortBy: SortType): Post[] => {
   const sorted = [...posts];
 
@@ -43,9 +37,6 @@ export const sortPosts = (posts: Post[], sortBy: SortType): Post[] => {
   return sorted;
 };
 
-/**
- * Apply all filters and sorting to posts
- */
 export const filterAndSortPosts = (
   posts: Post[],
   searchKeyword: string,
