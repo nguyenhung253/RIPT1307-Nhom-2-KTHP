@@ -1,5 +1,6 @@
 import {
   BellOutlined,
+  EditOutlined,
   InfoCircleOutlined,
   LoginOutlined,
   MessageOutlined,
@@ -47,6 +48,15 @@ const Navbar: React.FC = () => {
           type="text"
           icon={<InfoCircleOutlined style={{ fontSize: 16, color: '#888' }} />}
         />
+
+        {/* Nút viết bài — từ manh-fe-post-interaction */}
+        <Tooltip title="Viết bài">
+          <Button
+            type="text"
+            icon={<EditOutlined style={{ fontSize: 16, color: '#888' }} />}
+            onClick={() => history.push('/post/create')}
+          />
+        </Tooltip>
 
         <Space size="small" style={{ cursor: 'pointer' }}>
           <img

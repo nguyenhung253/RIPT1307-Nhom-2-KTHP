@@ -57,16 +57,19 @@ export const layout = () => {
 
     rightContentRender: () => <Navbar />,
 
+    // Ẩn banner khi đang ở trang tạo bài viết (từ manh-fe-post-interaction)
     childrenRender: (children: React.ReactNode) => {
       return (
         <>
-          <div style={{ width: '100%', background: '#09081e' }}>
-            <img
-              src="/banner-mayfest.png"
-              alt="Mayfest Banner"
-              style={{ display: 'block', width: '100%', objectFit: 'cover' }}
-            />
-          </div>
+          {history.location.pathname !== '/post/create' && (
+            <div style={{ width: '100%', background: '#09081e' }}>
+              <img
+                src="/banner-mayfest.png"
+                alt="Mayfest Banner"
+                style={{ display: 'block', width: '100%', objectFit: 'cover' }}
+              />
+            </div>
+          )}
           {children}
         </>
       );
