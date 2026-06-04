@@ -14,7 +14,7 @@ export default defineConfig({
   routes: [
     {
       path: '/',
-      redirect: '/home', // đổi từ /dashboard thành /home
+      redirect: '/home', 
     },
 
     {
