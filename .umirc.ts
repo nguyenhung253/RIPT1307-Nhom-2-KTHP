@@ -6,60 +6,83 @@ export default defineConfig({
   model: {},
   initialState: {},
   request: {},
+
   layout: {
     title: 'QStack',
   },
+
   routes: [
     {
       path: '/',
       redirect: '/home',
     },
+
     {
       name: 'Bài Viết',
       path: '/home',
       component: './Home',
     },
+
+    {
+      name: 'Dashboard',
+      path: '/dashboard',
+      component: './Dashboard',
+    },
+
     {
       name: 'Hỏi Đáp',
       path: '/qa',
-      component: './Home',
+      component: './Home', // TODO: ./QA
     },
+
     {
       name: 'Thảo Luận',
       path: '/discussion',
-      component: './Discussion',
+      component: './Home', // TODO: ./Discussion
     },
+
+    {
+      name: 'Tags',
+      path: '/tags',
+      component: './Tags',
+    },
+
     {
       path: '/chatroom',
       component: './ChatRoom',
     },
-    
+
     {
       path: '/post/:id',
       component: './PostDetail',
     },
+
     {
       name: 'Đăng Nhập',
       path: '/login',
       component: './Auth/Login',
       layout: false,
     },
+
     {
       name: 'Đăng Ký',
       path: '/auth/register',
       component: './Auth/Register',
       layout: false,
     },
+
     {
       name: 'Quên Mật Khẩu',
       path: '/auth/forgot',
       component: './Auth/Forgot',
       layout: false,
     },
+
     {
       path: '/profile',
       component: './Profile',
     },
   ],
+
   npmClient: 'pnpm',
 });
