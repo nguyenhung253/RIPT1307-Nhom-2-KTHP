@@ -1,5 +1,6 @@
 import {
   AppstoreOutlined,
+  EditOutlined,
   InfoCircleOutlined,
   LoginOutlined,
 } from '@ant-design/icons';
@@ -71,6 +72,11 @@ export const layout = () => {
               <InfoCircleOutlined style={{ fontSize: 16, color: '#888' }} />
             }
           />
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            onClick={() => history.push('/post/create')}
+          />
           <Space size="small" style={{ cursor: 'pointer' }}>
             <img
               src="https://flagcdn.com/w20/vn.png"
@@ -102,13 +108,16 @@ export const layout = () => {
     childrenRender: (children: React.ReactNode) => {
       return (
         <>
-          <div style={{ width: '100%', background: '#09081e' }}>
-            <img
-              src="/banner-mayfest.png"
-              alt="Mayfest Banner"
-              style={{ display: 'block', width: '100%', objectFit: 'cover' }}
-            />
-          </div>
+          {history.location.pathname !== '/post/create' && (
+            <div style={{ width: '100%', background: '#09081e' }}>
+              <img
+                src="/banner-mayfest.png"
+                alt="Mayfest Banner"
+                style={{ display: 'block', width: '100%', objectFit: 'cover' }}
+              />
+            </div>
+          )}
+
           {children}
         </>
       );

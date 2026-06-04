@@ -30,9 +30,10 @@ export default defineConfig({
       component: './Home',
     },
     {
-      name: 'Tạo bài viết',
+      name: 'Viết bài',
       path: '/post/create',
       component: './CreatePost',
+      hideInMenu: true,
     },
     {
       path: '/post/:id',
