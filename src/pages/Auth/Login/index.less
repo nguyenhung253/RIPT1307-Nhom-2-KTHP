@@ -1,0 +1,144 @@
+.wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 32px;
+  background: #f4f5f7;
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+
+  background: #fff;
+  border-radius: 16px;
+
+  padding: 40px;
+
+  border: 1px solid #e8e8e8;
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  margin-bottom: 18px;
+}
+
+.brandLogo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.brandText {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1f1f1f;
+  line-height: 1;
+}
+
+.title {
+  margin-bottom: 6px !important;
+  color: #1f1f1f !important;
+  font-weight: 700 !important;
+}
+
+.subtitle {
+  color: #8c8c8c;
+  font-size: 14px;
+}
+
+:global {
+  .ant-input-affix-wrapper,
+  .ant-input {
+    border-radius: 8px;
+  }
+
+  .ant-input-affix-wrapper {
+    height: 44px;
+  }
+
+  .ant-input-password {
+    height: 44px;
+  }
+
+  .ant-divider {
+    margin: 20px 0;
+  }
+}
+
+.options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+
+  a {
+    color: #5488c7;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.button,
+.loginBtn {
+  height: 46px;
+
+  border-radius: 8px;
+
+  background: #5488c7;
+  border-color: #5488c7;
+
+  font-weight: 600;
+
+  &:hover {
+    background: #6a99d1 !important;
+    border-color: #6a99d1 !important;
+  }
+}
+
+.socials {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+
+  button {
+    flex: 1;
+    height: 44px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+}
+
+.footer {
+  text-align: center;
+  margin-top: 24px;
+
+  color: #777;
+  font-size: 14px;
+
+  a {
+    color: #5488c7;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

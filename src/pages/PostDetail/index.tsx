@@ -706,7 +706,7 @@ const PostDetail: React.FC = () => {
             </div>
           </Col>
 
-          {/* Right Column: Table of Contents */}
+          { }
           <Col xs={0} md={6} className={styles.rightCol}>
             <div className={styles.tocWrapper}>
               <Text type="secondary" className={styles.tocTitle}>
@@ -769,7 +769,7 @@ const PostDetail: React.FC = () => {
           </Col>
         </Row>
 
-        {/* Related Posts Section - Outside sticky Row */}
+        { }
         <div className={styles.relatedSection}>
           <Title level={3} className={styles.relatedTitle}>
             Bài viết liên quan
