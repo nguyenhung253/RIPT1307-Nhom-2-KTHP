@@ -18,38 +18,17 @@ import {
     SmileOutlined,
     InfoCircleOutlined,
 } from '@ant-design/icons';
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
+import type { CreatePostForm } from '@/types/post';
 import { Button, Form, Input, Select, message } from 'antd';
 import React, { useRef, useState } from 'react';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 
-type CreatePostForm = {
-    title: string;
-    content: string;
-    tags: string[];
-};
 
-type CommentItem = {
-    id: number;
-    content: string;
-    author: string;
-    createdAt: string;
-};
-
-type Post = {
-    id: number;
-    title: string;
-    content: string;
-    tags: string[];
-    voteCount: number;
-    answerCount: number;
-    commentCount: number;
-    comments: CommentItem[];
-    createdAt: string;
-};
 
 const CreatePost: React.FC = () => {
-    const [form] = Form.useForm<CreatePostForm>();
+  const [form] = Form.useForm<CreatePostForm>();
+  const { addPost } = useModel('post');
     const [isPreview, setIsPreview] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isSplitPreview, setIsSplitPreview] = useState(false);
@@ -186,31 +165,13 @@ const CreatePost: React.FC = () => {
             }}
         />
     );
-    const onFinish = (values: CreatePostForm) => {
-        const oldPostsText = localStorage.getItem('qstack_posts');
+   const onFinish = (values: CreatePostForm) => {
+  addPost(values);
 
-        const oldPosts: Post[] = oldPostsText ? JSON.parse(oldPostsText) : [];
+  message.success('Đăng bài viết thành công');
 
-        const newPost: Post = {
-            id: Date.now(),
-            title: values.title,
-            content: values.content,
-            tags: values.tags,
-            voteCount: 0,
-            answerCount: 0,
-            commentCount: 0,
-            comments: [],
-            createdAt: new Date().toISOString(),
-        };
-
-        const newPosts = [newPost, ...oldPosts];
-
-        localStorage.setItem('qstack_posts', JSON.stringify(newPosts));
-
-        message.success('Đăng bài viết thành công');
-
-        history.push('/home');
-    };
+  history.push('/home');
+};
 
     const handleTogglePreview = () => {
         if (!isPreview) {

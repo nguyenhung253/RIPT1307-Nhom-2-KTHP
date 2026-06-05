@@ -12,8 +12,8 @@ import {
   TeamOutlined,
   UpOutlined,
 } from '@ant-design/icons';
-import { history } from '@umijs/max';
-import { useEffect, useState } from 'react';
+import { history, useModel } from '@umijs/max';
+import { useEffect } from 'react';
 import {
   Avatar,
   Button,
@@ -30,17 +30,6 @@ import {
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
-
-type CreatedPost = {
-  id: number;
-  title: string;
-  content: string;
-  tags: string[];
-  voteCount: number;
-  answerCount: number;
-  commentCount: number;
-  createdAt: string;
-};
 
 const mockPosts = [
   {
@@ -243,41 +232,33 @@ const mockPopularTags = [
 ];
 
 const HomePage = () => {
-  const [createdPosts, setCreatedPosts] = useState<CreatedPost[]>([]);
+  const { posts, loadPosts } = useModel('post');
   const handleCopyPostLink = (postId: number) => {
     const postLink = `${window.location.origin}/post/${postId}`;
     navigator.clipboard.writeText(postLink);
     message.success('Đã sao chép liên kết bài viết');
+    useEffect(() => {
+      loadPosts();
+    }, []);
   };
 
-  useEffect(() => {
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-      setCreatedPosts(posts);
-    }
-  }, []);
 
   const displayPosts = [
-    ...createdPosts.map((post) => ({
+    ...posts.map((post) => ({
       id: post.id,
       author: 'Bạn',
       avatar: 'M',
       time: 'vừa xong',
       readTime: '1 phút đọc',
       title: post.title,
-      excerpt:
-        post.content.length > 120
-          ? `${post.content.slice(0, 120)}...`
-          : post.content,
-      tags: post.tags,
+      excerpt: '',
+      tags: post.tags || [],
       pinned: false,
       stats: {
         views: 0,
         bookmarks: 0,
-        comments: post.commentCount,
-        upvotes: post.voteCount,
+        comments: post.commentCount || 0,
+        upvotes: post.voteCount || 0,
       },
     })),
     ...mockPosts.map((post) => ({

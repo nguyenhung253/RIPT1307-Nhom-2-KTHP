@@ -10,7 +10,7 @@ import {
   MessageOutlined,
   TwitterSquareFilled,
 } from '@ant-design/icons';
-import { useParams } from '@umijs/max';
+import { useModel, useParams } from '@umijs/max';
 import {
   Anchor,
   Avatar,
@@ -72,34 +72,7 @@ const markdownToHtml = (text: string) => {
     )
     .replace(/\n/g, '<br />');
 };
-type ReplyItem = {
-  id: number;
-  content: string;
-  author: string;
-  createdAt: string;
-  voteCount?: number;
-};
 
-type CommentItem = {
-  id: number;
-  content: string;
-  author: string;
-  createdAt: string;
-  voteCount?: number;
-  replies?: ReplyItem[];
-};
-
-type CreatedPost = {
-  id: number;
-  title: string;
-  content: string;
-  tags: string[];
-  voteCount: number;
-  answerCount: number;
-  commentCount: number;
-  comments?: CommentItem[];
-  createdAt: string;
-};
 // Mock data cho bài viết liên quan
 const relatedPosts = [
   {
@@ -172,7 +145,15 @@ const mockComments = [
 const PostDetail: React.FC = () => {
   const { id } = useParams();
   const [showAvatar, setShowAvatar] = useState(false);
-  const [currentPost, setCurrentPost] = useState<CreatedPost | null>(null);
+  const {
+    currentPost,
+    loadPostDetail,
+    votePost,
+    addComment,
+    addReply,
+    voteComment,
+    voteReply,
+  } = useModel('post');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -188,225 +169,9 @@ const PostDetail: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const foundPost = posts.find((post) => String(post.id) === id);
-
-      if (foundPost) {
-        setCurrentPost(foundPost);
-      }
-    }
+    loadPostDetail(id);
   }, [id]);
 
-  const handleVotePost = (value: 1 | -1) => {
-    if (!currentPost) {
-      return;
-    }
-
-    const updatedPost: CreatedPost = {
-      ...currentPost,
-      voteCount: currentPost.voteCount + value,
-    };
-
-    setCurrentPost(updatedPost);
-
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const updatedPosts = posts.map((post) => {
-        if (post.id === updatedPost.id) {
-          return updatedPost;
-        }
-
-        return post;
-      });
-
-      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
-    }
-  };
-  const handleAddComment = (content: string) => {
-    if (!currentPost || !content.trim()) {
-      return;
-    }
-
-    const newComment: CommentItem = {
-      id: Date.now(),
-      content: content.trim(),
-      author: 'Bạn',
-      voteCount: 0,
-      createdAt: new Date().toISOString(),
-    };
-
-    const updatedPost: CreatedPost = {
-      ...currentPost,
-      comments: [...(currentPost.comments || []), newComment],
-      commentCount: (currentPost.commentCount || 0) + 1,
-    };
-
-    setCurrentPost(updatedPost);
-
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const updatedPosts = posts.map((post) => {
-        if (post.id === updatedPost.id) {
-          return updatedPost;
-        }
-
-        return post;
-      });
-
-      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
-    }
-  };
-
-  const handleAddReply = (commentId: number, content: string) => {
-    if (!currentPost || !content.trim()) {
-      return;
-    }
-
-    const newReply: ReplyItem = {
-      id: Date.now(),
-      content: content.trim(),
-      author: 'Bạn',
-      voteCount: 0,
-      createdAt: new Date().toISOString(),
-    };
-    const updatedComments = (currentPost.comments || []).map((comment) => {
-      if (comment.id === commentId) {
-        return {
-          ...comment,
-          replies: [...(comment.replies || []), newReply],
-        };
-      }
-
-      return comment;
-    });
-
-    const updatedPost: CreatedPost = {
-      ...currentPost,
-      comments: updatedComments,
-      commentCount: (currentPost.commentCount || 0) + 1,
-    };
-
-    setCurrentPost(updatedPost);
-
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const updatedPosts = posts.map((post) => {
-        if (post.id === updatedPost.id) {
-          return updatedPost;
-        }
-
-        return post;
-      });
-
-      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
-    }
-  };
-
-  const handleVoteComment = (commentId: number, value: 1 | -1) => {
-    if (!currentPost) {
-      return;
-    }
-
-    const updatedComments = (currentPost.comments || []).map((comment) => {
-      if (comment.id === commentId) {
-        return {
-          ...comment,
-          voteCount: (comment.voteCount || 0) + value,
-        };
-      }
-
-      return comment;
-    });
-
-    const updatedPost: CreatedPost = {
-      ...currentPost,
-      comments: updatedComments,
-    };
-
-    setCurrentPost(updatedPost);
-
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const updatedPosts = posts.map((post) => {
-        if (post.id === updatedPost.id) {
-          return updatedPost;
-        }
-
-        return post;
-      });
-
-      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
-    }
-  };
-
-  const handleVoteReply = (
-    commentId: number,
-    replyId: number,
-    value: 1 | -1,
-  ) => {
-    if (!currentPost) {
-      return;
-    }
-
-    const updatedComments = (currentPost.comments || []).map((comment) => {
-      if (comment.id === commentId) {
-        return {
-          ...comment,
-          replies: (comment.replies || []).map((reply) => {
-            if (reply.id === replyId) {
-              return {
-                ...reply,
-                voteCount: (reply.voteCount || 0) + value,
-              };
-            }
-
-            return reply;
-          }),
-        };
-      }
-
-      return comment;
-    });
-
-    const updatedPost: CreatedPost = {
-      ...currentPost,
-      comments: updatedComments,
-    };
-
-    setCurrentPost(updatedPost);
-
-    const postsText = localStorage.getItem('qstack_posts');
-
-    if (postsText) {
-      const posts: CreatedPost[] = JSON.parse(postsText);
-
-      const updatedPosts = posts.map((post) => {
-        if (post.id === updatedPost.id) {
-          return updatedPost;
-        }
-
-        return post;
-      });
-
-      localStorage.setItem('qstack_posts', JSON.stringify(updatedPosts));
-    }
-  };
   const detailTitle = currentPost
     ? currentPost.title
     : 'Ám ảnh "502 Bad Gateway": Giải phẫu PHP-FPM và nghệ thuật tối ưu Server chịu tải cao';
@@ -470,7 +235,7 @@ const PostDetail: React.FC = () => {
                   className={styles.iconBtn}
                   onClick={() => {
                     if (currentPost) {
-                      handleVotePost(1);
+                      votePost(1);
                     }
                   }}
                 />
@@ -483,7 +248,7 @@ const PostDetail: React.FC = () => {
                   className={styles.iconBtn}
                   onClick={() => {
                     if (currentPost) {
-                      handleVotePost(-1);
+                      votePost(-1);
                     }
                   }}
                 />
@@ -827,7 +592,7 @@ const PostDetail: React.FC = () => {
               <Form
                 layout="vertical"
                 onFinish={(values: { comment: string }) => {
-                  handleAddComment(values.comment);
+                  addComment(values.comment);
                 }}
               >
                 <Form.Item
@@ -867,7 +632,7 @@ const PostDetail: React.FC = () => {
                       <Button
                         type="text"
                         size="small"
-                        onClick={() => handleVoteComment(comment.id, 1)}
+                        onClick={() => voteComment(comment.id, 1)}
                       >
                         <CaretUpOutlined /> {comment.voteCount || 0}
                       </Button>
@@ -875,7 +640,7 @@ const PostDetail: React.FC = () => {
                       <Button
                         type="text"
                         size="small"
-                        onClick={() => handleVoteComment(comment.id, -1)}
+                        onClick={() => voteComment(comment.id, -1)}
                       >
                         <CaretDownOutlined />
                       </Button>
@@ -903,7 +668,7 @@ const PostDetail: React.FC = () => {
                           <Button
                             type="text"
                             size="small"
-                            onClick={() => handleVoteReply(comment.id, reply.id, 1)}
+                            onClick={() => voteReply(comment.id, reply.id, 1)}
                           >
                             <CaretUpOutlined /> {reply.voteCount || 0}
                           </Button>
@@ -911,7 +676,7 @@ const PostDetail: React.FC = () => {
                           <Button
                             type="text"
                             size="small"
-                            onClick={() => handleVoteReply(comment.id, reply.id, -1)}
+                            onClick={() => voteReply(comment.id, reply.id, -1)}
                           >
                             <CaretDownOutlined />
                           </Button>
@@ -923,7 +688,7 @@ const PostDetail: React.FC = () => {
                       layout="vertical"
                       style={{ marginTop: 12 }}
                       onFinish={(values: { reply: string }) => {
-                        handleAddReply(comment.id, values.reply);
+                        addReply(comment.id, values.reply);
                       }}
                     >
                       <Form.Item
