@@ -172,6 +172,20 @@ const PostDetail: React.FC = () => {
     loadPostDetail(id);
   }, [id]);
 
+  const isMockPostId = ['1', '2', '3', '4', '5', '6', '7', '8'].includes(
+    String(id),
+  );
+
+  if (!currentPost && !isMockPostId) {
+    return (
+      <div className={styles.container}>
+        <div style={{ padding: 40, textAlign: 'center' }}>
+          Không tìm thấy bài viết hoặc bài viết chưa có trên hệ thống.
+        </div>
+      </div>
+    );
+  }
+
   const detailTitle = currentPost
     ? currentPost.title
     : 'Ám ảnh "502 Bad Gateway": Giải phẫu PHP-FPM và nghệ thuật tối ưu Server chịu tải cao';

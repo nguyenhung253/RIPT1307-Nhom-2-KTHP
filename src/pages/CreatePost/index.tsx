@@ -27,8 +27,8 @@ import type { TextAreaRef } from 'antd/es/input/TextArea';
 
 
 const CreatePost: React.FC = () => {
-  const [form] = Form.useForm<CreatePostForm>();
-  const { addPost } = useModel('post');
+    const [form] = Form.useForm<CreatePostForm>();
+    const { addPost } = useModel('post');
     const [isPreview, setIsPreview] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isSplitPreview, setIsSplitPreview] = useState(false);
@@ -165,13 +165,20 @@ const CreatePost: React.FC = () => {
             }}
         />
     );
-   const onFinish = (values: CreatePostForm) => {
-  addPost(values);
+    const onFinish = async (values: CreatePostForm) => {
+        const accessToken = localStorage.getItem('accessToken');
 
-  message.success('Đăng bài viết thành công');
+        if (!accessToken) {
+            message.warning('Vui lòng đăng nhập để tạo bài viết');
+            return;
+        }
 
-  history.push('/home');
-};
+        await addPost(values);
+
+        message.success('Đăng bài viết thành công');
+
+        history.push('/home');
+    };
 
     const handleTogglePreview = () => {
         if (!isPreview) {
