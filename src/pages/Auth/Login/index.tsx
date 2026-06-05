@@ -15,11 +15,32 @@ import {
   Typography,
 } from 'antd';
 
+import { useState } from 'react';
 import styles from './index.less';
+import { useAuthModel } from '@/models/authModel';
 
-const { Title, Text } = Typography;
+const { Title, Text, Link } = Typography;
 
 export default function LoginPage() {
+  const { login, loading } = useAuthModel();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
+
+  const handleLogin = async () => {
+    const res = await login({
+      email,
+      password,
+      remember,
+    });
+
+    if (res) {
+      history.push('/home');
+      window.location.reload();
+    }
+  };
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
@@ -30,7 +51,6 @@ export default function LoginPage() {
               alt="QStack"
               className={styles.brandLogo}
             />
-
             <span className={styles.brandText}>
               QStack
             </span>
@@ -51,6 +71,8 @@ export default function LoginPage() {
               size="large"
               prefix={<MailOutlined />}
               placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </Form.Item>
 
@@ -59,31 +81,33 @@ export default function LoginPage() {
               size="large"
               prefix={<LockOutlined />}
               placeholder="Mật khẩu"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </Form.Item>
 
           <div className={styles.options}>
-            <Checkbox>Ghi nhớ đăng nhập</Checkbox>
+            <Checkbox
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            >
+              Ghi nhớ đăng nhập
+            </Checkbox>
 
-            <a href="/auth/forgot">
+            <Link
+              onClick={() => history.push('/auth/forgot')}
+            >
               Quên mật khẩu?
-            </a>
+            </Link>
           </div>
 
           <Button
             type="primary"
             block
             size="large"
-            className={styles.button}
-            onClick={() => {
-              localStorage.setItem(
-                'token',
-                'demo-token',
-              );
-
-              history.push('/home');
-              window.location.reload();
-            }}
+            loading={loading}
+            className={styles.loginBtn}
+            onClick={handleLogin}
           >
             Đăng nhập
           </Button>
@@ -96,6 +120,7 @@ export default function LoginPage() {
             <Button
               icon={<GoogleOutlined />}
               size="large"
+              block
             >
               Google
             </Button>
@@ -103,6 +128,7 @@ export default function LoginPage() {
             <Button
               icon={<GithubOutlined />}
               size="large"
+              block
             >
               GitHub
             </Button>
@@ -110,10 +136,16 @@ export default function LoginPage() {
         </Form>
 
         <div className={styles.footer}>
-          Chưa có tài khoản?{' '}
-          <a href="/auth/register">
+          <span>Chưa có tài khoản? </span>
+
+          <Link
+            className={styles.registerLink}
+            onClick={() =>
+              history.push('/auth/register')
+            }
+          >
             Đăng ký ngay
-          </a>
+          </Link>
         </div>
       </div>
     </div>
