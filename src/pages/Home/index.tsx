@@ -233,15 +233,16 @@ const mockPopularTags = [
 
 const HomePage = () => {
   const { posts, loadPosts } = useModel('post');
+
+  useEffect(() => {
+    loadPosts();
+  }, []);
+
   const handleCopyPostLink = (postId: number) => {
     const postLink = `${window.location.origin}/post/${postId}`;
     navigator.clipboard.writeText(postLink);
     message.success('Đã sao chép liên kết bài viết');
-    useEffect(() => {
-      loadPosts();
-    }, []);
   };
-
 
   const displayPosts = [
     ...posts.map((post) => ({
