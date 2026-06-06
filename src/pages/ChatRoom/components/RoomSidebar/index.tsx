@@ -17,7 +17,7 @@ import {
 
 import type {
   RoomSidebarProps,
-} from '@/types/chatRoom';
+} from '@/services/chatRoom';
 
 import styles from './index.less';
 

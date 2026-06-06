@@ -12,21 +12,43 @@ import {
 export default function usePostModel() {
   const [posts, setPosts] = useState<Post.Post[]>([]);
   const [currentPost, setCurrentPost] = useState<Post.Post | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
   const isLoggedIn = () => Boolean(localStorage.getItem('token'));
 
-  const loadPosts = async () => {
+  const loadPosts = async (params?: {
+    search?: string;
+    tag?: string;
+    sort?: 'latest' | 'oldest' | 'top';
+  }) => {
+    setLoading(true);
     try {
-      const data = await getPosts();
+      const search = params?.hasOwnProperty('search') ? params.search : searchQuery;
+      const tag = params?.hasOwnProperty('tag') ? params.tag : selectedTag;
+      const sort = params?.sort || 'latest';
+
+      if (params?.hasOwnProperty('search')) {
+        setSearchQuery(params.search || '');
+      }
+      if (params?.hasOwnProperty('tag')) {
+        setSelectedTag(params.tag || '');
+      }
+
+      const data = await getPosts({ search, tag, sort });
       setPosts(data);
       return data;
     } catch (error) {
       console.error('Load posts failed:', error);
       setPosts([]);
       return [];
+    } finally {
+      setLoading(false);
     }
   };
 
   const loadPostDetail = async (id: string | undefined) => {
+    setLoading(true);
     try {
       if (!id) return null;
       const [post, comments] = await Promise.all([
@@ -42,6 +64,8 @@ export default function usePostModel() {
       console.error('Load post detail failed:', error);
       setCurrentPost(null);
       return null;
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -182,6 +206,11 @@ export default function usePostModel() {
   return {
     posts,
     currentPost,
+    searchQuery,
+    setSearchQuery,
+    selectedTag,
+    setSelectedTag,
+    loading,
     loadPosts,
     loadPostDetail,
     addPost,

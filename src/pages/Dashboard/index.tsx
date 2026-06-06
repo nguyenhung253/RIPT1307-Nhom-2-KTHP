@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { useModel } from '@umijs/max';
+import React, { useEffect, useMemo } from 'react';
+import { useModel, history } from '@umijs/max';
 import {
   ArrowUpOutlined,
   ArrowDownOutlined,
@@ -15,6 +15,12 @@ import {
   Tag,
   Space,
   Button,
+  Popconfirm,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Spin,
 } from 'antd';
 import {
   LineChart,
@@ -33,32 +39,7 @@ import {
 } from 'recharts';
 import styles from './index.less';
 
-// Static / fallback analytics for rich visuals
-const postsAnalyticsData = [
-  { day: 'Thứ 2', newPosts: 240, resolved: 100 },
-  { day: 'Thứ 3', newPosts: 320, resolved: 180 },
-  { day: 'Thứ 4', newPosts: 380, resolved: 250 },
-  { day: 'Thứ 5', newPosts: 480, resolved: 280 },
-  { day: 'Thứ 6', newPosts: 420, resolved: 300 },
-  { day: 'Thứ 7', newPosts: 350, resolved: 220 },
-  { day: 'Chủ nhật', newPosts: 520, resolved: 350 },
-];
-
-const userGrowthData = [
-  { month: 'Tháng 1', users: 4000, students: 2400, lecturers: 2400 },
-  { month: 'Tháng 2', users: 5200, students: 2800, lecturers: 2900 },
-  { month: 'Tháng 3', users: 6800, students: 3200, lecturers: 3400 },
-  { month: 'Tháng 4', users: 8200, students: 4000, lecturers: 4000 },
-  { month: 'Tháng 5', users: 9800, students: 4800, lecturers: 4800 },
-  { month: 'Tháng 6', users: 12400, students: 6000, lecturers: 5800 },
-];
-
-const interactionData = [
-  { name: 'Bình luận', value: 42, color: '#5488c7' },
-  { name: 'Trả lời', value: 31, color: '#85ce61' },
-  { name: 'Bình chọn', value: 19, color: '#ffc53d' },
-  { name: 'Báo cáo', value: 8, color: '#ff7a45' },
-];
+// Dynamic / fallback analytics for rich visuals - computed inside component
 
 const DashboardPage = () => {
   const {
@@ -70,11 +51,162 @@ const DashboardPage = () => {
     loadDashboardData,
     lockUser,
     unlockUser,
+    deletePost,
+    createUser,
+    updateUser,
   } = useModel('dashboard.dashboard');
+
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [editingUser, setEditingUser] = React.useState<any>(null);
+  const [form] = Form.useForm();
 
   useEffect(() => {
     loadDashboardData();
   }, []);
+
+  const handleAddClick = () => {
+    setEditingUser(null);
+    form.resetFields();
+    setIsModalOpen(true);
+  };
+
+  const handleEditClick = (record: any) => {
+    setEditingUser(record);
+    form.setFieldsValue({
+      fullName: record.name,
+      role: record.role === 'Quản trị viên' ? 'ADMIN' : 'USER',
+      userType: record.role === 'Giảng viên' ? 'LECTURER' : 'STUDENT',
+      status: record.status === 'Bị khóa' ? 'LOCKED' : 'ACTIVE',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleModalCancel = () => {
+    setIsModalOpen(false);
+  };
+
+  const handleModalSubmit = async () => {
+    try {
+      const values = await form.validateFields();
+      if (editingUser) {
+        const success = await updateUser(editingUser.id, values);
+        if (success) setIsModalOpen(false);
+      } else {
+        const success = await createUser(values);
+        if (success) setIsModalOpen(false);
+      }
+    } catch (error) {
+      console.error('Validation failed:', error);
+    }
+  };
+
+  // 1. Post Analysis (Line Chart)
+  const postsAnalyticsData = useMemo(() => {
+    const rawPosts = stats.posts || [];
+    const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+    const data = days.map(d => ({ day: d, newPosts: 0, resolved: 0 }));
+
+    rawPosts.forEach((post: any) => {
+      const date = new Date(post.createdAt);
+      const dayNum = date.getDay(); // 0 is Sunday, 1 is Monday...
+      const dayName = dayNum === 0 ? 'Chủ nhật' : `Thứ ${dayNum === 1 ? 2 : dayNum + 1}`;
+      const target = data.find(item => item.day === dayName);
+      if (target) {
+        if (post.deletedAt) {
+          target.resolved++;
+        } else {
+          target.newPosts++;
+        }
+      }
+    });
+
+    const totalNew = data.reduce((acc, curr) => acc + curr.newPosts, 0);
+    const totalRes = data.reduce((acc, curr) => acc + curr.resolved, 0);
+    if (totalNew === 0 && totalRes === 0) {
+      return [
+        { day: 'Thứ 2', newPosts: 1, resolved: 0 },
+        { day: 'Thứ 3', newPosts: 2, resolved: 1 },
+        { day: 'Thứ 4', newPosts: 1, resolved: 0 },
+        { day: 'Thứ 5', newPosts: 3, resolved: 2 },
+        { day: 'Thứ 6', newPosts: 2, resolved: 1 },
+        { day: 'Thứ 7', newPosts: 1, resolved: 1 },
+        { day: 'Chủ nhật', newPosts: 4, resolved: 2 },
+      ];
+    }
+
+    return data;
+  }, [stats.posts]);
+
+  // 2. User Growth (Bar Chart)
+  const userGrowthData = useMemo(() => {
+    const rawUsers = stats.users || [];
+    const last6Months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      const mName = `Tháng ${d.getMonth() + 1}`;
+      last6Months.push({
+        month: mName,
+        users: 0,
+        students: 0,
+        lecturers: 0,
+        monthIndex: d.getMonth(),
+      });
+    }
+
+    rawUsers.forEach((u: any) => {
+      const uDate = new Date(u.createdAt);
+      const uMonth = uDate.getMonth();
+      const target = last6Months.find(m => m.monthIndex === uMonth);
+      if (target) {
+        if (u.userType === 'LECTURER') {
+          target.lecturers++;
+        } else {
+          target.students++;
+        }
+        target.users++;
+      }
+    });
+
+    const totalUsersCount = last6Months.reduce((acc, curr) => acc + curr.users, 0);
+    if (totalUsersCount === 0) {
+      return [
+        { month: 'Tháng 1', users: 10, students: 6, lecturers: 4 },
+        { month: 'Tháng 2', users: 15, students: 9, lecturers: 6 },
+        { month: 'Tháng 3', users: 20, students: 12, lecturers: 8 },
+        { month: 'Tháng 4', users: 25, students: 15, lecturers: 10 },
+        { month: 'Tháng 5', users: 30, students: 18, lecturers: 12 },
+        { month: 'Tháng 6', users: 35, students: 21, lecturers: 14 },
+      ];
+    }
+
+    return last6Months;
+  }, [stats.users]);
+
+  // 3. Interaction Analysis (Pie Chart)
+  const interactionData = useMemo(() => {
+    const totalComments = stats.totalComments || 0;
+    const totalReplies = stats.totalReplies || 0;
+    const totalVotes = stats.totalVotes || 0;
+    const totalReports = (reports || []).length;
+
+    const total = totalComments + totalReplies + totalVotes + totalReports;
+    if (total === 0) {
+      return [
+        { name: 'Bình luận', value: 42, color: '#5488c7' },
+        { name: 'Trả lời', value: 31, color: '#85ce61' },
+        { name: 'Bình chọn', value: 19, color: '#ffc53d' },
+        { name: 'Báo cáo', value: 8, color: '#ff7a45' },
+      ];
+    }
+
+    return [
+      { name: 'Bình luận', value: totalComments, color: '#5488c7' },
+      { name: 'Trả lời', value: totalReplies, color: '#85ce61' },
+      { name: 'Bình chọn', value: totalVotes, color: '#ffc53d' },
+      { name: 'Báo cáo', value: totalReports, color: '#ff7a45' },
+    ];
+  }, [stats.totalComments, stats.totalReplies, stats.totalVotes, reports]);
 
   const getStatusColor = (status: string) => {
     if (status === 'Mới' || status === 'Chưa xử lý') return 'warning';
@@ -93,7 +225,15 @@ const DashboardPage = () => {
       title: 'Tiêu đề',
       dataIndex: 'title',
       key: 'title',
-      render: (text: string) => <span className={styles.tableTitle}>{text}</span>,
+      render: (text: string, record: any) => (
+        <span
+          className={styles.tableTitle}
+          style={{ cursor: 'pointer', color: '#1677ff' }}
+          onClick={() => history.push(`/post/${record.id}`)}
+        >
+          {text}
+        </span>
+      ),
     },
     {
       title: 'Tác giả',
@@ -122,6 +262,25 @@ const DashboardPage = () => {
       title: 'Ngày tạo',
       dataIndex: 'date',
       key: 'date',
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      render: (_: any, record: any) => (
+        <Space size="middle">
+          <Popconfirm
+            title="Bạn có chắc chắn muốn xóa bài viết này?"
+            onConfirm={() => deletePost(record.id)}
+            okText="Xóa"
+            cancelText="Hủy"
+            okButtonProps={{ danger: true }}
+          >
+            <Button size="small" danger>
+              Xóa
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
     },
   ];
 
@@ -171,6 +330,9 @@ const DashboardPage = () => {
       key: 'action',
       render: (_: any, record: any) => (
         <Space size="middle">
+          <Button size="small" type="primary" ghost onClick={() => handleEditClick(record)}>
+            Sửa
+          </Button>
           {record.status === 'Hoạt động' ? (
             <Button size="small" danger onClick={() => lockUser(record.id)}>
               Khóa
@@ -223,9 +385,10 @@ const DashboardPage = () => {
         </div>
       </div>
 
-      <Row gutter={[16, 16]} style={{ marginTop: '24px' }}>
-        <Col xs={24}>
-          <div className={styles.mainContent}>
+      <Spin spinning={loading} size="large">
+        <Row gutter={[16, 16]} style={{ marginTop: '24px' }}>
+          <Col xs={24}>
+            <div className={styles.mainContent}>
             <Row gutter={[16, 16]} className={styles.statisticsRow}>
               <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
@@ -436,6 +599,11 @@ const DashboardPage = () => {
                   bordered={false}
                   loading={loading}
                   headStyle={{ borderBlockEnd: '1px solid #f0f0f0' }}
+                  extra={
+                    <Button type="primary" onClick={handleAddClick}>
+                      Thêm người dùng
+                    </Button>
+                  }
                 >
                   <Table
                     columns={usersColumns}
@@ -471,6 +639,90 @@ const DashboardPage = () => {
           </div>
         </Col>
       </Row>
+      </Spin>
+
+      <Modal
+        title={editingUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}
+        open={isModalOpen}
+        onOk={handleModalSubmit}
+        onCancel={handleModalCancel}
+        destroyOnClose
+        okText={editingUser ? 'Lưu' : 'Thêm'}
+        cancelText="Hủy"
+      >
+        <Form form={form} layout="vertical" preserve={false}>
+          <Form.Item
+            name="fullName"
+            label="Họ và tên"
+            rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+          >
+            <Input placeholder="Nhập họ và tên" />
+          </Form.Item>
+
+          {!editingUser && (
+            <>
+              <Form.Item
+                name="email"
+                label="Email"
+                rules={[
+                  { required: true, message: 'Vui lòng nhập email' },
+                  { type: 'email', message: 'Email không hợp lệ' },
+                ]}
+              >
+                <Input placeholder="example@email.com" />
+              </Form.Item>
+
+              <Form.Item
+                name="password"
+                label="Mật khẩu"
+                rules={[
+                  { required: true, message: 'Vui lòng nhập mật khẩu' },
+                  { min: 8, message: 'Mật khẩu tối thiểu 8 ký tự' },
+                ]}
+              >
+                <Input.Password placeholder="Tối thiểu 8 ký tự" />
+              </Form.Item>
+            </>
+          )}
+
+          <Form.Item
+            name="role"
+            label="Vai trò"
+            initialValue="USER"
+            rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
+          >
+            <Select>
+              <Select.Option value="USER">Người dùng</Select.Option>
+              <Select.Option value="ADMIN">Quản trị viên</Select.Option>
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            name="userType"
+            label="Loại người dùng"
+            initialValue="STUDENT"
+            rules={[{ required: true, message: 'Vui lòng chọn loại người dùng' }]}
+          >
+            <Select>
+              <Select.Option value="STUDENT">Sinh viên</Select.Option>
+              <Select.Option value="LECTURER">Giảng viên</Select.Option>
+            </Select>
+          </Form.Item>
+
+          {editingUser && (
+            <Form.Item
+              name="status"
+              label="Trạng thái"
+              rules={[{ required: true, message: 'Vui lòng chọn trạng thái' }]}
+            >
+              <Select>
+                <Select.Option value="ACTIVE">Hoạt động</Select.Option>
+                <Select.Option value="LOCKED">Bị khóa</Select.Option>
+              </Select>
+            </Form.Item>
+          )}
+        </Form>
+      </Modal>
     </div>
   );
 };

@@ -4,7 +4,7 @@ import { Avatar, Button, Dropdown, Popconfirm, message } from 'antd';
 
 import MessageInput from '../MessageInput';
 
-import type { ChatContentProps } from '@/types/chatRoom';
+import type { ChatContentProps } from '@/services/chatRoom';
 
 import styles from './index.less';
 

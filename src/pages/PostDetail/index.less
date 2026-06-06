@@ -23,7 +23,7 @@
   }
 
   .iconBtn {
-    font-size: 32px;
+    font-size: 38px;
     color: #b0b0b0;
     cursor: pointer;
     transition: color 0.2s;
@@ -331,13 +331,17 @@
 }
 
 .commentItem {
-  margin-bottom: 32px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease-in-out;
 
-  &:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
+  &:hover {
+    border-color: #d0d0d0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 }
 

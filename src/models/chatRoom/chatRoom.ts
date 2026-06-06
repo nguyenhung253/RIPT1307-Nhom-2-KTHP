@@ -157,11 +157,10 @@ export default function useChatRoomModel() {
           roomId,
         );
         if (historyMessages) {
-          setMessages(
-            historyMessages.map((m) =>
-              mapApiMessageToChatMessage(m, currentUser?.id),
-            ),
+          const mapped = historyMessages.map((m) =>
+            mapApiMessageToChatMessage(m, currentUser?.id),
           );
+          setMessages(mapped.reverse());
         }
       } catch (err) {
         console.error('Failed to load room messages:', err);

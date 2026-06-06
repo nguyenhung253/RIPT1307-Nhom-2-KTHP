@@ -15,7 +15,8 @@ import {
   CaretDownFilled,
 } from '@ant-design/icons';
 import { voteApi } from '@/services/post';
-import { history, useModel } from '@umijs/max';
+import { getTagsApi } from '@/services/tag';
+import { history, useModel, useLocation } from '@umijs/max';
 import {
   Avatar,
   Button,
@@ -28,8 +29,9 @@ import {
   Tooltip,
   Typography,
   message,
+  Spin,
 } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
@@ -120,7 +122,83 @@ const mockPopularTags = [
 ];
 
 const HomePage = () => {
-  const { posts, loadPosts } = useModel('post.post');
+  const { posts, loadPosts, searchQuery, selectedTag, loading } = useModel('post.post');
+  const [popularTags, setPopularTags] = useState<any[]>([]);
+  const location = useLocation();
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.has('reset')) {
+      loadPosts({ search: '', tag: '' });
+      history.replace('/home');
+    }
+  }, [location.search]);
+
+  useEffect(() => {
+    getTagsApi().then(setPopularTags).catch(console.error);
+  }, []);
+
+  const selectedTagName = useMemo(() => {
+    if (!selectedTag) return '';
+    const found = popularTags.find((t) => t.slug === selectedTag);
+    return found ? found.name : selectedTag;
+  }, [selectedTag, popularTags]);
+
+  const sidebarQuestions = useMemo(() => {
+    if (!posts || posts.length === 0) {
+      return mockSidebarQuestions;
+    }
+    return posts.slice(0, 3).map((p: any) => ({
+      id: p.id,
+      title: p.title,
+      votes: p.voteCount || 0,
+      answers: 0,
+      views: p.viewCount || 0,
+      comments: p.commentCount || 0,
+      author: p.author?.fullName || 'Ẩn danh',
+    }));
+  }, [posts]);
+
+  const topAuthors = useMemo(() => {
+    if (!posts || posts.length === 0) {
+      return mockTopAuthors;
+    }
+
+    const authorMap: Record<string, {
+      id: string;
+      name: string;
+      avatar: string;
+      handle: string;
+      postsCount: number;
+    }> = {};
+
+    posts.forEach((p: any) => {
+      if (!p.author) return;
+      const authorId = p.author.id;
+      if (!authorMap[authorId]) {
+        authorMap[authorId] = {
+          id: authorId,
+          name: p.author.fullName || 'Người dùng',
+          avatar: p.author.avatarUrl || p.author.fullName?.charAt(0).toUpperCase() || 'U',
+          handle: `@${p.author.email?.split('@')[0] || 'user'}`,
+          postsCount: 0,
+        };
+      }
+      authorMap[authorId].postsCount++;
+    });
+
+    const sorted = Object.values(authorMap).sort((a, b) => b.postsCount - a.postsCount);
+    
+    return sorted.slice(0, 5).map((author) => ({
+      id: author.id,
+      name: author.name,
+      avatar: author.avatar.length === 1
+        ? `https://api.dicebear.com/7.x/initials/svg?seed=${author.name}`
+        : author.avatar,
+      handle: author.handle,
+      posts: author.postsCount,
+    }));
+  }, [posts]);
 
   useEffect(() => {
     loadPosts();
@@ -175,6 +253,7 @@ const HomePage = () => {
         <Row gutter={48}>
           {/* Left Column - Main Feed */}
           <Col xs={24} md={17}>
+            <Spin spinning={loading} size="large">
             <div className={styles.feedContainer}>
               <div
                 style={{
@@ -185,8 +264,23 @@ const HomePage = () => {
                 }}
               >
                 <Title level={3} style={{ margin: 0 }}>
-                  Bài viết mới nhất
+                  {selectedTag
+                    ? `Bài viết gắn thẻ "${selectedTagName}"`
+                    : searchQuery
+                    ? `Kết quả tìm kiếm cho "${searchQuery}"`
+                    : 'Bài viết mới nhất'}
                 </Title>
+                {(selectedTag || searchQuery) && (
+                  <Button
+                    type="link"
+                    onClick={() => {
+                      loadPosts({ tag: '', search: '' });
+                    }}
+                    style={{ fontSize: 14, padding: 0 }}
+                  >
+                    Xóa bộ lọc
+                  </Button>
+                )}
               </div>
 
               {displayPosts.map((post, index) => (
@@ -264,15 +358,27 @@ const HomePage = () => {
                         className={styles.tags}
                         style={{ marginBottom: post.stats ? 16 : 0 }}
                       >
-                        {post.tags.map((tag) => (
-                          <Tag
-                            key={tag}
-                            color={tag.includes('MAY') ? 'magenta' : 'default'}
-                            className={styles.tag}
-                          >
-                            {tag}
-                          </Tag>
-                        ))}
+                        {post.tags.map((tagObj) => {
+                          const isSelected = selectedTag === tagObj.slug;
+                          return (
+                            <Tag
+                              key={tagObj.id || tagObj.slug}
+                              color={isSelected ? 'blue' : tagObj.name.includes('MAY') ? 'magenta' : 'default'}
+                              className={styles.tag}
+                              style={{ cursor: 'pointer' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isSelected) {
+                                  loadPosts({ tag: '' });
+                                } else {
+                                  loadPosts({ tag: tagObj.slug });
+                                }
+                              }}
+                            >
+                              {tagObj.name}
+                            </Tag>
+                          );
+                        })}
                       </div>
                       {post.stats && (
                         <div
@@ -389,6 +495,7 @@ const HomePage = () => {
                 />
               </div>
             </div>
+            </Spin>
           </Col>
 
           {/* Right Column - Sidebar */}
@@ -401,7 +508,7 @@ const HomePage = () => {
                 <Divider className={styles.widgetDivider} />
 
                 <div className={styles.widgetContent}>
-                  {mockSidebarQuestions.map((q, i) => (
+                  {sidebarQuestions.map((q, i) => (
                     <div key={q.id} className={styles.questionItem}>
                       {i !== 0 && (
                         <Divider className={styles.questionDivider} />
@@ -444,7 +551,7 @@ const HomePage = () => {
                   CÁC TÁC GIẢ HÀNG ĐẦU
                 </Title>
                 <Divider className={styles.widgetDivider} />
-                {mockTopAuthors.map((author, i) => (
+                {topAuthors.map((author, i) => (
                   <div
                     key={author.id}
                     className={styles.authorItem}
@@ -516,20 +623,30 @@ const HomePage = () => {
 
               <div className={styles.widget} style={{ marginTop: 32 }}>
                 <Title level={5} className={styles.widgetTitle}>
-                  TAGS PHỔ BIẾN
+                  TAGS PHỔ BIÊN
                 </Title>
                 <Divider className={styles.widgetDivider} />
                 <div className={styles.tagsCloud}>
-                  {mockPopularTags.map((tag) => (
-                    <Tag
-                      key={tag.name}
-                      className={styles.cloudTag}
-                      color="default"
-                    >
-                      {tag.name}{' '}
-                      <span className={styles.tagCount}>{tag.count}</span>
-                    </Tag>
-                  ))}
+                  {popularTags.map((tag) => {
+                    const isSelected = selectedTag === tag.slug;
+                    return (
+                      <Tag
+                        key={tag.id}
+                        className={styles.cloudTag}
+                        color={isSelected ? 'blue' : 'default'}
+                        onClick={() => {
+                          if (isSelected) {
+                            loadPosts({ tag: '' });
+                          } else {
+                            loadPosts({ tag: tag.slug });
+                          }
+                        }}
+                      >
+                        {tag.name}{' '}
+                        <span className={styles.tagCount}>{tag.postCount || 0}</span>
+                      </Tag>
+                    );
+                  })}
                 </div>
               </div>
             </div>

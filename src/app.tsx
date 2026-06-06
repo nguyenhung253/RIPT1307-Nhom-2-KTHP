@@ -45,7 +45,11 @@ export const layout = () => {
         <span
           onClick={() => {
             if (menuItemProps.path) {
-              history.push(menuItemProps.path);
+              if (menuItemProps.path === '/home') {
+                history.push('/home?reset=' + Date.now());
+              } else {
+                history.push(menuItemProps.path);
+              }
             }
           }}
           style={{

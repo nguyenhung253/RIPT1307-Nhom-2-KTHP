@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Modal } from 'antd';
+import { Modal, Avatar } from 'antd';
 
 import type {
   RoomInfoProps,
   RoomMember,
-} from '@/types/chatRoom';
+} from '@/services/chatRoom';
 
 import styles from './index.less';
 
@@ -104,38 +104,19 @@ export default function RoomInfo({
               styles.featured
             }
           >
-            {featured.map(
-              (member) => (
-                <img
-                  key={
-                    member.id ||
-                    member.name
-                  }
-                  src={
-                    member.avatar
-                  }
-                  alt={
-                    member.name
-                  }
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius:
-                      '50%',
-                  }}
-                />
-              ),
-            )}
-
-            {remaining > 0 && (
-              <div
-                className={
-                  styles.more
-                }
-              >
-                +{remaining}
-              </div>
-            )}
+            <Avatar.Group maxCount={5}>
+              {members.map((member) => (
+                <Avatar
+                  key={member.id || member.name}
+                  src={member.avatar || undefined}
+                  alt={member.name}
+                  size={42}
+                  style={{ backgroundColor: '#1677ff', color: '#fff' }}
+                >
+                  {member.name ? member.name.charAt(0).toUpperCase() : 'U'}
+                </Avatar>
+              ))}
+            </Avatar.Group>
           </div>
         </div>
 
@@ -160,20 +141,14 @@ export default function RoomInfo({
                   styles.onlineUser
                 }
               >
-                <img
-                  src={
-                    user.avatar
-                  }
-                  alt={
-                    user.name
-                  }
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius:
-                      '50%',
-                  }}
-                />
+                <Avatar
+                  src={user.avatar || undefined}
+                  alt={user.name}
+                  size={42}
+                  style={{ backgroundColor: '#52c41a', color: '#fff' }}
+                >
+                  {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                </Avatar>
 
                 <div>
                   <div
@@ -249,20 +224,14 @@ export default function RoomInfo({
                   marginBottom: 12,
                 }}
               >
-                <img
-                  src={
-                    user.avatar
-                  }
-                  alt={
-                    user.name
-                  }
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius:
-                      '50%',
-                  }}
-                />
+                <Avatar
+                  src={user.avatar || undefined}
+                  alt={user.name}
+                  size={42}
+                  style={{ backgroundColor: '#52c41a', color: '#fff' }}
+                >
+                  {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                </Avatar>
 
                 <div>
                   <div

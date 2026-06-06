@@ -5,7 +5,11 @@ export const mapApiPostToPost = (post: any): Post.Post => ({
   title: post.title,
   content: post.content || '',
   tags: Array.isArray(post.tags)
-    ? post.tags.map((t: any) => t.name || (t.tag && t.tag.name) || t.slug || t)
+    ? post.tags.map((t: any) => ({
+        id: t.id || t.tag?.id || '',
+        name: t.name || t.tag?.name || '',
+        slug: t.slug || t.tag?.slug || '',
+      }))
     : [],
   voteCount: post.voteCount || 0,
   answerCount: post.answerCount || 0,
@@ -45,9 +49,22 @@ export const mapApiCommentToComment = (c: any): Post.CommentItem => ({
     : [],
 });
 
-export const getPosts = async (): Promise<Post.Post[]> => {
-  const posts = await request.get('/posts?page=1&limit=20&sort=latest');
-  return (posts as any).map(mapApiPostToPost);
+export const getPosts = async (params?: {
+  search?: string;
+  tag?: string;
+  sort?: 'latest' | 'oldest' | 'top';
+  page?: number;
+  limit?: number;
+}): Promise<Post.Post[]> => {
+  const response = await request.get('/posts', {
+    params: {
+      page: 1,
+      limit: 20,
+      sort: 'latest',
+      ...params,
+    },
+  });
+  return (response as any).map(mapApiPostToPost);
 };
 
 export const getPostById = async (
@@ -74,14 +91,23 @@ export const voteApi = async (
   targetId: string | number,
   value: number,
 ): Promise<any> => {
-  return request.post('/votes', { targetType, targetId, value });
+  return request.post('/votes', {
+    targetType: targetType.toUpperCase(),
+    targetId,
+    value,
+  });
 };
 
 export const deleteVoteApi = async (
   targetType: 'post' | 'comment',
   targetId: string | number,
 ): Promise<any> => {
-  return request.delete('/votes', { data: { targetType, targetId } });
+  return request.delete('/votes', {
+    data: {
+      targetType: targetType.toUpperCase(),
+      targetId,
+    },
+  });
 };
 
 export const addCommentApi = async (
@@ -99,3 +125,8 @@ export const getCommentsApi = async (
   const comments = await request.get(`/posts/${postId}/comments`);
   return (comments as any).map(mapApiCommentToComment);
 };
+
+export type ReplyItem = Post.ReplyItem;
+export type CommentItem = Post.CommentItem;
+export type Post = Post.Post;
+export type CreatePostForm = Post.CreatePostForm;

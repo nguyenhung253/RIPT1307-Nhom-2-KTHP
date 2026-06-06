@@ -11,7 +11,7 @@ import { Button, Input } from 'antd';
 
 import type {
   MessageInputProps,
-} from '@/types/chatRoom';
+} from '@/services/chatRoom';
 
 import styles from './index.less';
 

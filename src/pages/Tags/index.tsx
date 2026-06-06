@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Row, Col, Card, Button, Select, Pagination } from 'antd';
 import { mockTagsData, TagItem } from './data'; 
+import { getTagsApi } from '@/services/tag';
 
 const { Option } = Select;
 
@@ -8,6 +9,35 @@ const TagsPage: React.FC = () => {
   const [tags, setTags] = useState<TagItem[]>(mockTagsData);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 12; // Số lượng item hiển thị trên mỗi trang
+
+  useEffect(() => {
+    getTagsApi()
+      .then((apiTags) => {
+        if (apiTags && apiTags.length > 0) {
+          const mapped = apiTags.map((t: any) => {
+            const mock = mockTagsData.find(
+              (m) => m.name.toLowerCase() === t.name.toLowerCase(),
+            );
+            return {
+              id: t.id,
+              name: t.name,
+              logo: mock?.logo || 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg',
+              postsCount: t.postCount || mock?.postsCount || 0,
+              questionsCount: mock?.questionsCount || 0,
+              followersCount: mock?.followersCount || 0,
+              isFollowing: mock?.isFollowing || false,
+            };
+          });
+          const remainingMocks = mockTagsData.filter(
+            (m) => !mapped.some((x) => x.name.toLowerCase() === m.name.toLowerCase()),
+          );
+          setTags([...mapped, ...remainingMocks]);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load real tags:', err);
+      });
+  }, []);
 
   const indexOfLastItem = currentPage * pageSize;
   const indexOfFirstItem = indexOfLastItem - pageSize;

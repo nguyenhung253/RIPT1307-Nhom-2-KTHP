@@ -28,11 +28,17 @@ declare namespace Post {
     replies?: ReplyItem[];
   };
 
+  export type TagItem = {
+    id: string;
+    name: string;
+    slug: string;
+  };
+
   export type Post = {
     id: string | number;
     title: string;
     content: string;
-    tags: string[];
+    tags: TagItem[];
     voteCount: number;
     answerCount: number;
     commentCount: number;

@@ -8,11 +8,17 @@ import {
 } from '@ant-design/icons';
 import { history, useModel } from '@umijs/max';
 import { Badge, Button, Dropdown, Input, Space, Tooltip, Avatar } from 'antd';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 const Navbar: React.FC = () => {
   const { user, logout } = useModel('auth.auth');
+  const { searchQuery, setSearchQuery, selectedTag, loadPosts } = useModel('post.post');
+  const [searchValue, setSearchValue] = useState(searchQuery);
+
+  useEffect(() => {
+    setSearchValue(searchQuery);
+  }, [searchQuery]);
   const {
     notifications,
     unreadCount,
@@ -151,9 +157,17 @@ const Navbar: React.FC = () => {
       >
         <Input.Search
           placeholder="Tìm kiếm trên QStack..."
-          style={{ width: 220, marginRight: 12 }}
+          style={{ width: 360, marginRight: 52 }}
           enterButton
-          size="middle"
+          size="large"
+          value={searchValue}
+          onChange={(e) => setSearchValue(e.target.value)}
+          onSearch={(value) => {
+            loadPosts({ search: value, tag: selectedTag });
+            if (window.location.pathname !== '/') {
+              history.push('/');
+            }
+          }}
         />
 
         <Space size="small" align="center">

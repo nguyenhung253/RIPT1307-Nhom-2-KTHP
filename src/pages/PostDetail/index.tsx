@@ -9,8 +9,11 @@ import {
   LikeOutlined,
   MessageOutlined,
   TwitterSquareFilled,
+  StarFilled,
+  TeamOutlined,
+  EditOutlined,
 } from '@ant-design/icons';
-import { useModel, useParams } from '@umijs/max';
+import { useModel, useParams, history } from '@umijs/max';
 import {
   Anchor,
   Avatar,
@@ -24,8 +27,9 @@ import {
   Space,
   Tag,
   Typography,
+  Spin,
 } from 'antd';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
@@ -111,7 +115,13 @@ const relatedPosts = [
   },
 ];
 
-const postTags = ['Claude', 'AICoding', 'GPT4o', 'Grok3', 'Gemini 2.5'];
+const postTags = [
+  { id: 'claude', name: 'Claude', slug: 'claude' },
+  { id: 'aicoding', name: 'AICoding', slug: 'aicoding' },
+  { id: 'gpt4o', name: 'GPT4o', slug: 'gpt4o' },
+  { id: 'grok3', name: 'Grok3', slug: 'grok3' },
+  { id: 'gemini-2-5', name: 'Gemini 2.5', slug: 'gemini-2-5' },
+];
 
 // Mock data cho comments
 const mockComments = [
@@ -141,6 +151,8 @@ const PostDetail: React.FC = () => {
   const [showAvatar, setShowAvatar] = useState(false);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const {
+    posts,
+    loadPosts,
     currentPost,
     loadPostDetail,
     votePost,
@@ -148,6 +160,7 @@ const PostDetail: React.FC = () => {
     addReply,
     voteComment,
     voteReply,
+    loading,
   } = useModel('post.post');
 
   useEffect(() => {
@@ -165,11 +178,58 @@ const PostDetail: React.FC = () => {
 
   useEffect(() => {
     loadPostDetail(id);
+    if (!posts || posts.length === 0) {
+      loadPosts();
+    }
   }, [id]);
+
+  const displayRelatedPosts = useMemo(() => {
+    if (!posts || posts.length === 0) {
+      return relatedPosts;
+    }
+
+    const currentTags = currentPost?.tags || [];
+    const otherPosts = posts.filter((p) => String(p.id) !== String(id));
+
+    if (otherPosts.length === 0) {
+      return relatedPosts;
+    }
+
+    // Score posts based on tag overlap
+    const scored = otherPosts.map((p) => {
+      const currentSlugs = currentTags.map((t: any) => t.slug);
+      const overlap = (p.tags || []).filter((tag: any) => currentSlugs.includes(tag.slug)).length;
+      return { post: p, score: overlap };
+    });
+
+    // Sort by overlap score descending
+    scored.sort((a, b) => b.score - a.score);
+
+    return scored.slice(0, 4).map(({ post }) => ({
+      id: post.id,
+      title: post.title,
+      author: post.author?.fullName || 'Người dùng ẩn danh',
+      readTime: '2 phút đọc',
+      views: post.viewCount || 0,
+      comments: post.commentCount || 0,
+      bookmarks: 0,
+      upvotes: post.voteCount || 0,
+    }));
+  }, [posts, currentPost, id]);
 
   const isMockPostId = ['1', '2', '3', '4', '5', '6', '7', '8'].includes(
     String(id),
   );
+
+  if (loading) {
+    return (
+      <div className={styles.container}>
+        <div style={{ padding: 100, textAlign: 'center' }}>
+          <Spin size="large" tip="Đang tải bài viết..." />
+        </div>
+      </div>
+    );
+  }
 
   if (!currentPost && !isMockPostId) {
     return (
@@ -210,7 +270,8 @@ const PostDetail: React.FC = () => {
     : [];
   return (
     <>
-      <div className={styles.container}>
+      <Spin spinning={loading} size="large">
+        <div className={styles.container}>
         <Row gutter={[32, 0]}>
           {/* Left Column: Floating Action Bar */}
           <Col xs={0} md={2} className={styles.leftCol}>
@@ -353,16 +414,16 @@ const PostDetail: React.FC = () => {
                       </Space>
                       <div className={styles.authorStats}>
                         <Space size="middle">
-                          <span>
-                            <span className={styles.star}>★</span>{' '}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <StarFilled style={{ color: '#ffc53d', fontSize: 14 }} />{' '}
                             {currentPost ? 0 : '6.5K'}
                           </span>
-                          <span>
-                            <span className={styles.followers}>👥</span>{' '}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <TeamOutlined style={{ color: '#8c8c8c', fontSize: 14 }} />{' '}
                             {currentPost ? 0 : 92}
                           </span>
-                          <span>
-                            <span className={styles.posts}>✏️</span>{' '}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <EditOutlined style={{ color: '#8c8c8c', fontSize: 14 }} />{' '}
                             {currentPost ? 1 : 454}
                           </span>
                         </Space>
@@ -493,9 +554,9 @@ const PostDetail: React.FC = () => {
               <Divider style={{ margin: '28px 0 24px' }} />
               <div className={styles.tagsSection}>
                 <Space size={[8, 12]} wrap>
-                  {detailTags.map((tag) => (
-                    <Tag key={tag} className={styles.postTag}>
-                      {tag}
+                  {detailTags.map((tag: any) => (
+                    <Tag key={tag.id || tag.slug} className={styles.postTag}>
+                      {tag.name}
                     </Tag>
                   ))}
                 </Space>
@@ -578,12 +639,13 @@ const PostDetail: React.FC = () => {
             Bài viết liên quan
           </Title>
           <Row gutter={[16, 16]}>
-            {relatedPosts.map((post) => (
+            {displayRelatedPosts.map((post) => (
               <Col xs={24} sm={12} md={6} key={post.id}>
                 <Card
                   hoverable
                   className={styles.relatedCard}
                   bodyStyle={{ padding: '16px' }}
+                  onClick={() => history.push(`/post/${post.id}`)}
                 >
                   <Title level={5} className={styles.relatedPostTitle}>
                     {post.title}
@@ -699,14 +761,27 @@ const PostDetail: React.FC = () => {
 
                       <div className={styles.commentActions}>
                         <Space size={16}>
-                          <Button
-                            type="text"
-                            size="small"
-                            className={styles.voteBtn}
-                            onClick={() => voteComment(comment.id, 1)}
-                          >
-                            <CaretUpOutlined /> {comment.voteCount || 0}
-                          </Button>
+                          <Space size={4} align="center" style={{ marginRight: 8 }}>
+                            <Button
+                              type="text"
+                              size="small"
+                              style={{ padding: 4 }}
+                              onClick={() => voteComment(comment.id, 1)}
+                            >
+                              <CaretUpOutlined style={{ fontSize: 16 }} />
+                            </Button>
+                            <Text strong style={{ fontSize: 14, minWidth: 16, textAlign: 'center', color: '#555' }}>
+                              {comment.voteCount || 0}
+                            </Text>
+                            <Button
+                              type="text"
+                              size="small"
+                              style={{ padding: 4 }}
+                              onClick={() => voteComment(comment.id, -1)}
+                            >
+                              <CaretDownOutlined style={{ fontSize: 16 }} />
+                            </Button>
+                          </Space>
 
                           <Button
                             type="text"
@@ -787,16 +862,27 @@ const PostDetail: React.FC = () => {
 
                             <div className={styles.replyActions}>
                               <Space size={12}>
-                                <Button
-                                  type="text"
-                                  size="small"
-                                  className={styles.voteBtn}
-                                  onClick={() =>
-                                    voteReply(comment.id, reply.id, 1)
-                                  }
-                                >
-                                  <CaretUpOutlined /> {reply.voteCount || 0}
-                                </Button>
+                                <Space size={2} align="center" style={{ marginRight: 6 }}>
+                                  <Button
+                                    type="text"
+                                    size="small"
+                                    style={{ padding: 2 }}
+                                    onClick={() => voteReply(comment.id, reply.id, 1)}
+                                  >
+                                    <CaretUpOutlined style={{ fontSize: 14 }} />
+                                  </Button>
+                                  <Text strong style={{ fontSize: 13, minWidth: 12, textAlign: 'center', color: '#666' }}>
+                                    {reply.voteCount || 0}
+                                  </Text>
+                                  <Button
+                                    type="text"
+                                    size="small"
+                                    style={{ padding: 2 }}
+                                    onClick={() => voteReply(comment.id, reply.id, -1)}
+                                  >
+                                    <CaretDownOutlined style={{ fontSize: 14 }} />
+                                  </Button>
+                                </Space>
                                 <Button
                                   type="text"
                                   size="small"
@@ -925,7 +1011,8 @@ const PostDetail: React.FC = () => {
             </>
           )}
         </div>
-      </div>
+        </div>
+      </Spin>
       <Footer />
     </>
   );
