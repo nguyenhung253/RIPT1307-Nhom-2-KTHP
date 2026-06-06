@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
+import { useModel } from '@umijs/max';
 import {
   ArrowUpOutlined,
   ArrowDownOutlined,
@@ -32,7 +33,7 @@ import {
 } from 'recharts';
 import styles from './index.less';
 
-// Mock data
+// Static / fallback analytics for rich visuals
 const postsAnalyticsData = [
   { day: 'Thứ 2', newPosts: 240, resolved: 100 },
   { day: 'Thứ 3', newPosts: 320, resolved: 180 },
@@ -59,133 +60,22 @@ const interactionData = [
   { name: 'Báo cáo', value: 8, color: '#ff7a45' },
 ];
 
-const recentPostsData = [
-  {
-    id: 1,
-    title: 'Hướng dẫn React Hooks cơ bản',
-    author: 'Nguyễn Văn A',
-    status: 'Mới',
-    views: 1205,
-    comments: 45,
-    date: '2026-06-03',
-  },
-  {
-    id: 2,
-    title: 'TypeScript Best Practices',
-    author: 'Trần Thị B',
-    status: 'Đã xử lý',
-    views: 2800,
-    comments: 78,
-    date: '2026-06-02',
-  },
-  {
-    id: 3,
-    title: 'Web Performance Optimization',
-    author: 'Hoàng Minh C',
-    status: 'Mới',
-    views: 950,
-    comments: 32,
-    date: '2026-06-01',
-  },
-  {
-    id: 4,
-    title: 'Next.js 13 Tutorial',
-    author: 'Lý Văn D',
-    status: 'Đã xử lý',
-    views: 3200,
-    comments: 95,
-    date: '2026-05-31',
-  },
-  {
-    id: 5,
-    title: 'CSS Grid Advanced Guide',
-    author: 'Phạm Thị E',
-    status: 'Mới',
-    views: 1580,
-    comments: 52,
-    date: '2026-05-30',
-  },
-];
-
-const recentUsersData = [
-  {
-    id: 1,
-    name: 'Nguyễn Văn A',
-    email: 'nguyena@example.com',
-    role: 'Sinh viên',
-    joinDate: '2026-06-01',
-    status: 'Hoạt động',
-  },
-  {
-    id: 2,
-    name: 'Trần Thị B',
-    email: 'tranb@example.com',
-    role: 'Giảng viên',
-    joinDate: '2026-05-28',
-    status: 'Hoạt động',
-  },
-  {
-    id: 3,
-    name: 'Hoàng Minh C',
-    email: 'hoangc@example.com',
-    role: 'Quản trị viên',
-    joinDate: '2026-05-25',
-    status: 'Hoạt động',
-  },
-  {
-    id: 4,
-    name: 'Lý Văn D',
-    email: 'lyd@example.com',
-    role: 'Sinh viên',
-    joinDate: '2026-05-20',
-    status: 'Offline',
-  },
-];
-
-const reportsData = [
-  {
-    id: 1,
-    reportType: 'Nội dung không phù hợp',
-    reportedBy: 'Nguyễn Văn A',
-    status: 'Chưa xử lý',
-    date: '2026-06-03',
-    severity: 'Cao',
-  },
-  {
-    id: 2,
-    reportType: 'Spam',
-    reportedBy: 'Trần Thị B',
-    status: 'Đã xử lý',
-    date: '2026-06-02',
-    severity: 'Trung bình',
-  },
-  {
-    id: 3,
-    reportType: 'Quấy rối',
-    reportedBy: 'Hoàng Minh C',
-    status: 'Chưa xử lý',
-    date: '2026-06-01',
-    severity: 'Cao',
-  },
-  {
-    id: 4,
-    reportType: 'Vi phạm bản quyền',
-    reportedBy: 'Lý Văn D',
-    status: 'Đã xử lý',
-    date: '2026-05-31',
-    severity: 'Thấp',
-  },
-  {
-    id: 5,
-    reportType: 'Nội dung sai lệch',
-    reportedBy: 'Phạm Thị E',
-    status: 'Chưa xử lý',
-    date: '2026-05-30',
-    severity: 'Trung bình',
-  },
-];
-
 const DashboardPage = () => {
+  const {
+    loading,
+    stats,
+    recentPosts,
+    recentUsers,
+    reports,
+    loadDashboardData,
+    lockUser,
+    unlockUser,
+  } = useModel('dashboard.dashboard');
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
   const getStatusColor = (status: string) => {
     if (status === 'Mới' || status === 'Chưa xử lý') return 'warning';
     if (status === 'Đã xử lý' || status === 'Hoạt động') return 'success';
@@ -240,7 +130,7 @@ const DashboardPage = () => {
       title: 'Tên',
       dataIndex: 'name',
       key: 'name',
-      render: (text: string) => (
+      render: (text: string, record: any) => (
         <Space>
           <Avatar icon={<UserOutlined />} />
           {text}
@@ -273,7 +163,24 @@ const DashboardPage = () => {
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={status === 'Hoạt động' ? 'success' : 'default'}>{status}</Tag>
+        <Tag color={status === 'Hoạt động' ? 'success' : 'error'}>{status}</Tag>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      render: (_: any, record: any) => (
+        <Space size="middle">
+          {record.status === 'Hoạt động' ? (
+            <Button size="small" danger onClick={() => lockUser(record.id)}>
+              Khóa
+            </Button>
+          ) : (
+            <Button size="small" type="primary" onClick={() => unlockUser(record.id)}>
+              Mở khóa
+            </Button>
+          )}
+        </Space>
       ),
     },
   ];
@@ -310,81 +217,78 @@ const DashboardPage = () => {
 
   return (
     <div className={styles.dashboardContainer}>
-      {}
       <div className={styles.adminHeader}>
         <div className={styles.headerLeft}>
           <h1 className={styles.headerTitle}>Bảng Điều Khiển</h1>
         </div>
       </div>
 
-      {}
       <Row gutter={[16, 16]} style={{ marginTop: '24px' }}>
         <Col xs={24}>
           <div className={styles.mainContent}>
-            {}
             <Row gutter={[16, 16]} className={styles.statisticsRow}>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Người Dùng"
-                    value={24512}
+                    value={stats.totalUsers}
                     prefix={<UserOutlined />}
-                    valueStyle={{ color: '#5488c7', fontSize: '32px' }}
+                    valueStyle={{ color: '#5488c7', fontSize: '24px' }}
                     suffix={<ArrowUpOutlined style={{ color: '#85ce61', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>+12% so với tháng trước</div>
                 </Card>
               </Col>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Sinh Viên"
-                    value={18204}
-                    valueStyle={{ color: '#85ce61', fontSize: '32px' }}
+                    value={stats.totalStudents}
+                    valueStyle={{ color: '#85ce61', fontSize: '24px' }}
                     suffix={<ArrowUpOutlined style={{ color: '#85ce61', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>+8% so với tháng trước</div>
                 </Card>
               </Col>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Giảng Viên"
-                    value={6308}
-                    valueStyle={{ color: '#ffc53d', fontSize: '32px' }}
+                    value={stats.totalLecturers}
+                    valueStyle={{ color: '#ffc53d', fontSize: '24px' }}
                     suffix={<ArrowDownOutlined style={{ color: '#ff7a45', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>-2% so với tháng trước</div>
                 </Card>
               </Col>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Bài Viết"
-                    value={112430}
-                    valueStyle={{ color: '#5488c7', fontSize: '32px' }}
+                    value={stats.totalPosts}
+                    valueStyle={{ color: '#5488c7', fontSize: '24px' }}
                     suffix={<ArrowUpOutlined style={{ color: '#85ce61', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>+24% so với tháng trước</div>
                 </Card>
               </Col>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Bình Luận"
-                    value={892100}
-                    valueStyle={{ color: '#5488c7', fontSize: '32px' }}
+                    value={stats.totalComments}
+                    valueStyle={{ color: '#5488c7', fontSize: '24px' }}
                     suffix={<ArrowUpOutlined style={{ color: '#85ce61', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>+5% so với tháng trước</div>
                 </Card>
               </Col>
-              <Col xs={12} sm={8} md={6} lg={4} className={styles.statCol}>
+              <Col xs={12} sm={12} md={8} lg={8} xl={4} className={styles.statCol}>
                 <Card className={styles.statCard} bordered={false}>
                   <Statistic
                     title="Tổng Trả Lời"
-                    value={45219}
-                    valueStyle={{ color: '#ff7a45', fontSize: '32px' }}
+                    value={stats.totalReplies}
+                    valueStyle={{ color: '#ff7a45', fontSize: '24px' }}
                     suffix={<ArrowUpOutlined style={{ color: '#85ce61', fontSize: '14px', marginInlineStart: '4px' }} />}
                   />
                   <div className={styles.statChange}>+18% so với tháng trước</div>
@@ -506,15 +410,15 @@ const DashboardPage = () => {
             <Row gutter={[16, 16]} className={styles.tableRow}>
               <Col xs={24} className={styles.tableCol}>
                 <Card
-                  title={`Bài Viết (${recentPostsData.length} kết quả)`}
+                  title={`Bài Viết Mới Nhất (${recentPosts.length} kết quả)`}
                   className={styles.tableCard}
                   bordered={false}
+                  loading={loading}
                   headStyle={{ borderBlockEnd: '1px solid #f0f0f0' }}
-                  extra={<Button type="link">Xem thêm</Button>}
                 >
                   <Table
                     columns={postsColumns}
-                    dataSource={recentPostsData}
+                    dataSource={recentPosts}
                     rowKey="id"
                     pagination={{ pageSize: 5 }}
                     className={styles.adminTable}
@@ -527,15 +431,15 @@ const DashboardPage = () => {
             <Row gutter={[16, 16]} className={styles.tableRow}>
               <Col xs={24} className={styles.tableCol}>
                 <Card
-                  title="Người Dùng Mới"
+                  title="Người Dùng"
                   className={styles.tableCard}
                   bordered={false}
+                  loading={loading}
                   headStyle={{ borderBlockEnd: '1px solid #f0f0f0' }}
-                  extra={<Button type="link">Xem thêm</Button>}
                 >
                   <Table
                     columns={usersColumns}
-                    dataSource={recentUsersData}
+                    dataSource={recentUsers}
                     rowKey="id"
                     pagination={{ pageSize: 5 }}
                     className={styles.adminTable}
@@ -551,12 +455,12 @@ const DashboardPage = () => {
                   title="Báo Cáo Gần Đây"
                   className={styles.tableCard}
                   bordered={false}
+                  loading={loading}
                   headStyle={{ borderBlockEnd: '1px solid #f0f0f0' }}
-                  extra={<Button type="link">Xem thêm</Button>}
                 >
                   <Table
                     columns={reportsColumns}
-                    dataSource={reportsData}
+                    dataSource={reports}
                     rowKey="id"
                     pagination={{ pageSize: 5 }}
                     className={styles.adminTable}

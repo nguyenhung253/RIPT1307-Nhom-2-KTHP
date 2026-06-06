@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   CodeOutlined,
   PaperClipOutlined,
@@ -6,22 +8,23 @@ import {
 } from '@ant-design/icons';
 
 import { Button, Input } from 'antd';
-import { useState } from 'react';
+
+import type {
+  MessageInputProps,
+} from '@/types/chatRoom';
 
 import styles from './index.less';
 
-interface Props {
-  sendMessage: (content: string) => void;
-}
-
 export default function MessageInput({
   sendMessage,
-}: Props) {
+}: MessageInputProps) {
   const [message, setMessage] =
     useState('');
 
   const handleSend = () => {
-    if (!message.trim()) return;
+    if (!message.trim()) {
+      return;
+    }
 
     sendMessage(message);
 
@@ -29,12 +32,20 @@ export default function MessageInput({
   };
 
   return (
-    <div className={styles.inputWrapper}>
+    <div
+      className={
+        styles.inputWrapper
+      }
+    >
       <Input.TextArea
         rows={2}
         value={message}
+        placeholder="Nhập tin nhắn của bạn..."
+        className={styles.input}
         onChange={(e) =>
-          setMessage(e.target.value)
+          setMessage(
+            e.target.value,
+          )
         }
         onPressEnter={(e) => {
           if (!e.shiftKey) {
@@ -43,22 +54,33 @@ export default function MessageInput({
             handleSend();
           }
         }}
-        placeholder="Nhập tin nhắn của bạn..."
-        className={styles.input}
       />
 
-      <div className={styles.toolbar}>
-        <div className={styles.actions}>
+      <div
+        className={
+          styles.toolbar
+        }
+      >
+        <div
+          className={
+            styles.actions
+          }
+        >
           <SmileOutlined />
+
           <PictureOutlined />
+
           <PaperClipOutlined />
+
           <CodeOutlined />
         </div>
 
         <Button
           type="primary"
           shape="circle"
-          onClick={handleSend}
+          onClick={
+            handleSend
+          }
         >
           ➤
         </Button>

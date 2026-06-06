@@ -21,20 +21,30 @@ import {
 import { history, useModel } from '@umijs/max';
 import type { CreatePostForm } from '@/types/post';
 import { Button, Form, Input, Select, message } from 'antd';
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
-
-
+import { getTagsApi } from '@/services/tagService';
 
 const CreatePost: React.FC = () => {
     const [form] = Form.useForm<CreatePostForm>();
-    const { addPost } = useModel('post');
+    const { addPost } = useModel('post.post');
     const [isPreview, setIsPreview] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isSplitPreview, setIsSplitPreview] = useState(false);
     const [previewContent, setPreviewContent] = useState('');
+    const [tagOptions, setTagOptions] = useState<{ label: string; value: string }[]>([]);
     const contentValue = Form.useWatch('content', form) || '';
     const contentRef = useRef<TextAreaRef>(null);
+
+    useEffect(() => {
+        getTagsApi()
+            .then((tags) => {
+                setTagOptions(tags.map((t) => ({ label: t.name, value: t.id })));
+            })
+            .catch((err) => {
+                console.error('Failed to load tags:', err);
+            });
+    }, []);
 
     const insertMarkdown = (
         prefix: string,
@@ -166,18 +176,20 @@ const CreatePost: React.FC = () => {
         />
     );
     const onFinish = async (values: CreatePostForm) => {
-        const accessToken = localStorage.getItem('accessToken');
+        const token = localStorage.getItem('token');
 
-        if (!accessToken) {
+        if (!token) {
             message.warning('Vui lòng đăng nhập để tạo bài viết');
             return;
         }
 
-        await addPost(values);
-
-        message.success('Đăng bài viết thành công');
-
-        history.push('/home');
+        const res = await addPost(values);
+        if (res) {
+            message.success('Đăng bài viết thành công');
+            history.push('/home');
+        } else {
+            message.error('Đăng bài viết thất bại');
+        }
     };
 
     const handleTogglePreview = () => {
@@ -216,6 +228,14 @@ const CreatePost: React.FC = () => {
                             required: true,
                             message: 'Vui lòng nhập tiêu đề bài viết',
                         },
+                        {
+                            min: 10,
+                            message: 'Tiêu đề bài viết phải từ 10 ký tự trở lên',
+                        },
+                        {
+                            max: 200,
+                            message: 'Tiêu đề tối đa 200 ký tự',
+                        },
                     ]}
                 >
                     <Input
@@ -249,9 +269,10 @@ const CreatePost: React.FC = () => {
                         style={{ flex: 1, marginBottom: 0 }}
                     >
                         <Select
-                            mode="tags"
+                            mode="multiple"
                             placeholder="Gắn thẻ bài viết của bạn. Tối đa 5 thẻ. Ít nhất 1 thẻ."
                             style={{ width: '100%' }}
+                            options={tagOptions}
                         />
                     </Form.Item>
 
@@ -457,59 +478,50 @@ const CreatePost: React.FC = () => {
                         />
                     </div>
 
-                    {isPreview ? (
+                    <div
+                        style={{
+                            display: isPreview ? 'none' : 'flex',
+                            minHeight: 520,
+                        }}
+                    >
                         <div
                             style={{
-                                padding: 16,
-                                fontSize: 16,
-                                lineHeight: 1.8,
-                                minHeight: 520,
-                                background: '#fff',
-                            }}
-                            dangerouslySetInnerHTML={{
-                                __html: markdownToHtml(previewContent),
-                            }}
-                        />
-                    ) : isSplitPreview ? (
-                        <div
-                            style={{
-                                display: 'flex',
-                                minHeight: 520,
+                                width: isSplitPreview ? '50%' : '100%',
+                                borderRight: isSplitPreview ? '1px solid #e5e5e5' : undefined,
                             }}
                         >
-                            <div
-                                style={{
-                                    width: '50%',
-                                    borderRight: '1px solid #e5e5e5',
-                                }}
+                            <Form.Item
+                                name="content"
+                                rules={[
+                                    {
+                                        required: true,
+                                        message: 'Vui lòng nhập nội dung bài viết',
+                                    },
+                                    {
+                                        min: 20,
+                                        message: 'Nội dung chi tiết phải từ 20 ký tự trở lên',
+                                    },
+                                ]}
+                                style={{ marginBottom: 0 }}
                             >
-                                <Form.Item
-                                    name="content"
-                                    rules={[
-                                        {
-                                            required: true,
-                                            message: 'Vui lòng nhập nội dung bài viết',
-                                        },
-                                    ]}
-                                    style={{ marginBottom: 0 }}
-                                >
-                                    <Input.TextArea
-                                        ref={contentRef}
-                                        bordered={false}
-                                        rows={22}
-                                        placeholder="Nhập nội dung bài viết..."
-                                        onChange={(e) => setPreviewContent(e.target.value)}
-                                        style={{
-                                            padding: 16,
-                                            fontSize: 16,
-                                            lineHeight: 1.8,
-                                            minHeight: 520,
-                                            resize: 'none',
-                                        }}
-                                    />
-                                </Form.Item>
-                            </div>
+                                <Input.TextArea
+                                    ref={contentRef}
+                                    bordered={false}
+                                    rows={22}
+                                    placeholder="Nhập nội dung bài viết..."
+                                    onChange={(e) => setPreviewContent(e.target.value)}
+                                    style={{
+                                        padding: 16,
+                                        fontSize: 16,
+                                        lineHeight: 1.8,
+                                        minHeight: 520,
+                                        resize: 'none',
+                                    }}
+                                />
+                            </Form.Item>
+                        </div>
 
+                        {isSplitPreview && (
                             <div
                                 style={{
                                     width: '50%',
@@ -522,32 +534,22 @@ const CreatePost: React.FC = () => {
                                     __html: markdownToHtml(contentValue),
                                 }}
                             />
-                        </div>
-                    ) : (
-                        <Form.Item
-                            name="content"
-                            rules={[
-                                {
-                                    required: true,
-                                    message: 'Vui lòng nhập nội dung bài viết',
-                                },
-                            ]}
-                            style={{ marginBottom: 0 }}
-                        >
-                            <Input.TextArea
-                                ref={contentRef}
-                                bordered={false}
-                                rows={22}
-                                placeholder="Nhập nội dung bài viết..."
-                                style={{
-                                    padding: 16,
-                                    fontSize: 16,
-                                    lineHeight: 1.8,
-                                    minHeight: 520,
-                                    resize: 'none',
-                                }}
-                            />
-                        </Form.Item>
+                        )}
+                    </div>
+
+                    {isPreview && (
+                        <div
+                            style={{
+                                padding: 16,
+                                fontSize: 16,
+                                lineHeight: 1.8,
+                                minHeight: 520,
+                                background: '#fff',
+                            }}
+                            dangerouslySetInnerHTML={{
+                                __html: markdownToHtml(previewContent),
+                            }}
+                        />
                     )}
                 </div>
             </Form>

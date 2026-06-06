@@ -6,7 +6,7 @@ import {
   GoogleOutlined,
 } from '@ant-design/icons';
 
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import {
   Button,
   Divider,
@@ -15,11 +15,33 @@ import {
   Typography,
 } from 'antd';
 
+import { useState } from 'react';
 import styles from './index.less';
 
 const { Title, Text } = Typography;
 
 export default function RegisterPage() {
+  const { register, loading } = useModel('auth.auth');
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] =
+    useState('');
+
+  const handleRegister = async () => {
+    const res = await register({
+      name,
+      email,
+      password,
+      confirmPassword,
+    });
+
+    if (res) {
+      history.push('/login');
+    }
+  };
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
@@ -51,6 +73,10 @@ export default function RegisterPage() {
               size="large"
               prefix={<UserOutlined />}
               placeholder="Họ và tên"
+              value={name}
+              onChange={(e) =>
+                setName(e.target.value)
+              }
             />
           </Form.Item>
 
@@ -59,6 +85,10 @@ export default function RegisterPage() {
               size="large"
               prefix={<MailOutlined />}
               placeholder="Email"
+              value={email}
+              onChange={(e) =>
+                setEmail(e.target.value)
+              }
             />
           </Form.Item>
 
@@ -67,6 +97,10 @@ export default function RegisterPage() {
               size="large"
               prefix={<LockOutlined />}
               placeholder="Mật khẩu"
+              value={password}
+              onChange={(e) =>
+                setPassword(e.target.value)
+              }
             />
           </Form.Item>
 
@@ -75,6 +109,10 @@ export default function RegisterPage() {
               size="large"
               prefix={<LockOutlined />}
               placeholder="Xác nhận mật khẩu"
+              value={confirmPassword}
+              onChange={(e) =>
+                setConfirmPassword(e.target.value)
+              }
             />
           </Form.Item>
 
@@ -82,16 +120,9 @@ export default function RegisterPage() {
             type="primary"
             block
             size="large"
+            loading={loading}
+            onClick={handleRegister}
             className={styles.button}
-            onClick={() => {
-              localStorage.setItem(
-                'token',
-                'demo-token',
-              );
-
-              history.push('/home');
-              window.location.reload();
-            }}
           >
             Tạo tài khoản
           </Button>
@@ -104,6 +135,7 @@ export default function RegisterPage() {
             <Button
               icon={<GoogleOutlined />}
               size="large"
+              block
             >
               Google
             </Button>
@@ -111,6 +143,7 @@ export default function RegisterPage() {
             <Button
               icon={<GithubOutlined />}
               size="large"
+              block
             >
               GitHub
             </Button>
@@ -119,9 +152,14 @@ export default function RegisterPage() {
 
         <div className={styles.footer}>
           Đã có tài khoản?{' '}
-          <a href="/login">
+          <span
+            className={styles.link}
+            onClick={() =>
+              history.push('/login')
+            }
+          >
             Đăng nhập ngay
-          </a>
+          </span>
         </div>
       </div>
     </div>

@@ -1,173 +1,96 @@
-import { useEffect, useState } from 'react';
-import { message } from 'antd';
-
-import RoomSidebar from './components/RoomSidebar';
 import ChatContent from './components/ChatContent';
 import RoomInfo from './components/RoomInfo';
+import RoomSidebar from './components/RoomSidebar';
+
+import { history, useModel } from '@umijs/max';
+import { Alert, Button, Result } from 'antd';
+import { useEffect } from 'react';
 
 import styles from './index.less';
 
-export const defaultRooms = [
-  {
-    id: 'general',
-    name: 'QStack General',
-    description: 'Thảo luận chung mọi chủ đề',
-  },
-  {
-    id: 'aws',
-    name: 'AWS Community VN',
-    description: 'Hỏi đáp về AWS',
-  },
-  {
-    id: 'ai',
-    name: 'AI & Machine Learning',
-    description: 'AI, ML, LLM, Data Science',
-  },
-  {
-    id: 'backend',
-    name: 'Backend Development',
-    description: 'Backend, API, Database',
-  },
-  {
-    id: 'frontend',
-    name: 'Frontend Development',
-    description: 'Frontend, UI/UX, Web',
-  },
-  {
-    id: 'devops',
-    name: 'DevOps & Cloud',
-    description: 'Docker, K8s, CI/CD',
-  },
-];
-
 export default function ChatRoomPage() {
-  const [rooms, setRooms] = useState<any[]>(defaultRooms);
-  const [viewMode, setViewMode] = useState<'discover' | 'myrooms'>('discover');
-  const [myRooms, setMyRooms] = useState<any[]>([]);
-  const [pinnedRooms, setPinnedRooms] = useState<string[]>([]);
-  const [selectedRoom, setSelectedRoom] = useState(defaultRooms[0]);
+  const model = useModel('chatRoom.chatRoom');
+  const { user } = useModel('auth.auth');
 
-  // 👉 KHÔNG còn message fake
-  const [messages, setMessages] = useState<any[]>([]);
-
+  // Redirect nếu chưa login
   useEffect(() => {
-    const savedRooms = localStorage.getItem('myRooms');
-    const savedPinned = localStorage.getItem('pinnedRooms');
-    const savedCustomRooms = localStorage.getItem('customRooms');
-
-    if (savedRooms) setMyRooms(JSON.parse(savedRooms));
-    if (savedPinned) setPinnedRooms(JSON.parse(savedPinned));
-
-    if (savedCustomRooms) {
-      setRooms([...defaultRooms, ...JSON.parse(savedCustomRooms)]);
+    if (!user) {
+      history.push('/login');
     }
-  }, []);
+  }, [user]);
 
-  const joinRoom = (room: any) => {
-    const exists = myRooms.find((r) => r.id === room.id);
-    if (exists) return;
+  // Kiểm tra email verification
+  const isEmailVerified =
+    user && (user.emailVerified === true || user.emailVerifiedAt);
 
-    const updated = [...myRooms, room];
-    setMyRooms(updated);
-    localStorage.setItem('myRooms', JSON.stringify(updated));
-  };
+  // Nếu chưa verify email, hiển thị thông báo
+  if (user && !isEmailVerified) {
+    return (
+      <div className={styles.wrapper}>
+        <Result
+          status="warning"
+          title="Vui lòng xác thực email"
+          subTitle="Bạn cần xác thực email trước khi có thể truy cập Chat Room. Vui lòng kiểm tra email của bạn và làm theo hướng dẫn."
+          extra={[
+            <Button type="primary" key="home" onClick={() => history.push('/')}>
+              Về trang chủ
+            </Button>,
+            <Button key="profile" onClick={() => history.push('/profile')}>
+              Xem Profile
+            </Button>,
+          ]}
+        >
+          <Alert
+            message="Làm thế nào để xác thực email?"
+            description={
+              <div>
+                <p>1. Kiểm tra hộp thư email của bạn (kể cả thư mục spam)</p>
+                <p>2. Tìm email từ QStack với tiêu đề "Xác thực email"</p>
+                <p>3. Click vào link xác thực trong email</p>
+                <p>
+                  4. Sau khi xác thực thành công, bạn có thể truy cập Chat Room
+                </p>
+              </div>
+            }
+            type="info"
+            showIcon
+            style={{ textAlign: 'left', marginTop: 24 }}
+          />
+        </Result>
+      </div>
+    );
+  }
 
-  const leaveRoom = (roomId: string) => {
-    const updatedMyRooms = myRooms.filter((r) => r.id !== roomId);
-    setMyRooms(updatedMyRooms);
-    localStorage.setItem('myRooms', JSON.stringify(updatedMyRooms));
-
-    const updatedPinned = pinnedRooms.filter((id) => id !== roomId);
-    setPinnedRooms(updatedPinned);
-    localStorage.setItem('pinnedRooms', JSON.stringify(updatedPinned));
-
-    if (selectedRoom?.id === roomId) {
-      setSelectedRoom(defaultRooms[0]);
-    }
-  };
-
-  const pinRoom = (roomId: string) => {
-    const isPinned = pinnedRooms.includes(roomId);
-
-    const updated = isPinned
-      ? pinnedRooms.filter((id) => id !== roomId)
-      : [roomId, ...pinnedRooms];
-
-    setPinnedRooms(updated);
-    localStorage.setItem('pinnedRooms', JSON.stringify(updated));
-
-    return !isPinned;
-  };
-
-  // ✅ FIX: xóa room sạch cả hệ thống frontend
-  const deleteRoom = (roomId: string) => {
-    const updatedRooms = rooms.filter((r) => r.id !== roomId);
-    setRooms(updatedRooms);
-
-    const updatedMyRooms = myRooms.filter((r) => r.id !== roomId);
-    setMyRooms(updatedMyRooms);
-    localStorage.setItem('myRooms', JSON.stringify(updatedMyRooms));
-
-    const updatedPinned = pinnedRooms.filter((id) => id !== roomId);
-    setPinnedRooms(updatedPinned);
-    localStorage.setItem('pinnedRooms', JSON.stringify(updatedPinned));
-
-    const savedCustomRooms = JSON.parse(localStorage.getItem('customRooms') || '[]');
-    const updatedCustom = savedCustomRooms.filter((r: any) => r.id !== roomId);
-    localStorage.setItem('customRooms', JSON.stringify(updatedCustom));
-
-    if (selectedRoom?.id === roomId) {
-      setSelectedRoom(updatedRooms[0] || defaultRooms[0]);
-    }
-
-    message.success('Đã xóa room');
-  };
-
-  const sendMessage = (content: string) => {
-    if (!content.trim()) return;
-
-    const newMessage = {
-      id: Date.now(),
-      name: 'Bạn',
-      avatar: 'https://i.pravatar.cc/150?img=50',
-      time: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      color: '#1677ff',
-      content,
-      reactions: [],
-    };
-
-    setMessages((prev) => [...prev, newMessage]);
-  };
+  // Nếu chưa login, return null (sẽ redirect ở useEffect)
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className={styles.wrapper}>
       <RoomSidebar
-        rooms={rooms}
-        setRooms={setRooms}
-        myRooms={myRooms}
-        setMyRooms={setMyRooms}
-        pinnedRooms={pinnedRooms}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        selectedRoom={selectedRoom}
-        setSelectedRoom={setSelectedRoom}
+        rooms={model.rooms}
+        myRooms={model.myRooms}
+        pinnedRooms={model.pinnedRooms}
+        viewMode={model.viewMode}
+        selectedRoom={model.selectedRoom}
+        setViewMode={model.setViewMode}
+        setSelectedRoom={model.setSelectedRoom}
+        createRoom={model.createRoom}
       />
 
       <ChatContent
-        room={selectedRoom}
-        myRooms={myRooms}
-        joinRoom={joinRoom}
-        leaveRoom={leaveRoom}
-        pinRoom={pinRoom}
-        messages={messages}
-        sendMessage={sendMessage}
-        deleteRoom={deleteRoom}
+        room={model.selectedRoom}
+        myRooms={model.myRooms}
+        messages={model.messages}
+        joinRoom={model.joinRoom}
+        leaveRoom={model.leaveRoom}
+        pinRoom={model.pinRoom}
+        deleteRoom={model.deleteRoom}
+        sendMessage={model.sendMessage}
       />
 
-      <RoomInfo room={selectedRoom} />
+      <RoomInfo room={model.selectedRoom} />
     </div>
   );
 }

@@ -63,6 +63,24 @@
   margin-bottom: 28px;
 }
 
+.messageRight {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 14px;
+  margin-bottom: 28px;
+  justify-content: flex-start;
+
+  .messageBody {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .messageTop {
+    justify-content: flex-end;
+  }
+}
+
 .botAvatar {
   width: 42px;
   height: 42px;
@@ -113,6 +131,16 @@
   margin-top: 8px;
   line-height: 1.8;
   color: #333;
+}
+
+.messageTextMine {
+  margin-top: 8px;
+  line-height: 1.8;
+  color: white;
+  background: #1677ff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  max-width: 500px;
 }
 
 .reactions {
