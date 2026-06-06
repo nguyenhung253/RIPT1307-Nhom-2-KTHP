@@ -52,7 +52,7 @@ export default function RoomInfo({
               styles.infoItem
             }
           >
-            👤 Tạo bởi QStack Admin
+            Tạo bởi QStack Admin
           </div>
 
           <div
@@ -60,7 +60,7 @@ export default function RoomInfo({
               styles.infoItem
             }
           >
-            📅 Ngày tạo:
+            Ngày tạo:
             15/01/2024
           </div>
 
@@ -69,7 +69,7 @@ export default function RoomInfo({
               styles.infoItem
             }
           >
-            🌐 Ngôn ngữ:
+            Ngôn ngữ:
             Tiếng Việt, English
           </div>
 
