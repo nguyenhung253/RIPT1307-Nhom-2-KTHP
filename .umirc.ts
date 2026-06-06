@@ -1,11 +1,17 @@
 import { defineConfig } from '@umijs/max';
 
 export default defineConfig({
-  antd: {},
+  antd: {
+    appConfig: {},
+  },
   access: {},
   model: {},
   initialState: {},
   request: {},
+  define: {
+    'process.env.QSTACK_API_URL': process.env['API-URL'] || 'https://api.qstackdev.tech',
+    'process.env.QSTACK_API_KEY': process.env['x-api-key'] || '78a14e6bae1a8844690c2c7823662b2e56690c5266e2029993a889808f95fe65',
+  },
 
   layout: {
     title: 'QStack',
@@ -27,6 +33,7 @@ export default defineConfig({
       name: 'Dashboard',
       path: '/dashboard',
       component: './Dashboard',
+      hideInMenu: true,
     },
 
     {
@@ -45,6 +52,7 @@ export default defineConfig({
       name: 'Tags',
       path: '/tags',
       component: './Tags',
+      hideInMenu: true,
     },
 
     {
