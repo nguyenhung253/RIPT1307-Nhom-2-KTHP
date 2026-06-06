@@ -34,4 +34,23 @@ request.interceptors.request.use(
   },
 );
 
+request.interceptors.response.use(
+  (response) => {
+    if (response.data && typeof response.data === 'object') {
+      if (response.data.success) {
+        return response.data.data;
+      }
+    }
+    return response.data;
+  },
+  (error) => {
+    const message = error.response?.data?.message || error.message || 'Yêu cầu thất bại';
+    const err = new Error(message) as any;
+    if (error.response) {
+      err.response = error.response;
+    }
+    return Promise.reject(err);
+  },
+);
+
 export default request;

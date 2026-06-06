@@ -1,5 +1,5 @@
 import { MailOutlined } from '@ant-design/icons';
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import {
   Button,
   Form,
@@ -9,12 +9,11 @@ import {
 
 import { useState } from 'react';
 import styles from './index.less';
-import { useAuthModel } from '@/models/authModel';
 
 const { Title, Text } = Typography;
 
 export default function ForgotPasswordPage() {
-  const { forgotPassword, loading } = useAuthModel();
+  const { forgotPassword, loading } = useModel('auth.auth');
 
   const [email, setEmail] = useState('');
 

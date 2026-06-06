@@ -5,7 +5,7 @@ import {
   GoogleOutlined,
 } from '@ant-design/icons';
 
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import {
   Button,
   Checkbox,
@@ -17,12 +17,11 @@ import {
 
 import { useState } from 'react';
 import styles from './index.less';
-import { useAuthModel } from '@/models/authModel';
 
 const { Title, Text, Link } = Typography;
 
 export default function LoginPage() {
-  const { login, loading } = useAuthModel();
+  const { login, loading } = useModel('auth.auth');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

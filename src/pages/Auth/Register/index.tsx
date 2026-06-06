@@ -6,7 +6,7 @@ import {
   GoogleOutlined,
 } from '@ant-design/icons';
 
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import {
   Button,
   Divider,
@@ -17,12 +17,11 @@ import {
 
 import { useState } from 'react';
 import styles from './index.less';
-import { useAuthModel } from '@/models/authModel';
 
 const { Title, Text } = Typography;
 
 export default function RegisterPage() {
-  const { register, loading } = useAuthModel();
+  const { register, loading } = useModel('auth.auth');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -39,7 +38,7 @@ export default function RegisterPage() {
     });
 
     if (res) {
-      history.push('/auth/login');
+      history.push('/login');
     }
   };
 
