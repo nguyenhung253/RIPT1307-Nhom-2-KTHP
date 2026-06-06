@@ -1,4 +1,5 @@
 import { history } from '@umijs/max';
+import { App } from 'antd';
 import React from 'react';
 import Navbar from './components/Navbar';
 
@@ -30,6 +31,9 @@ export const layout = () => {
     menu: {
       locale: false,
     },
+    menuProps: {
+      disabledOverflow: true,
+    },
 
     menuItemRender: (menuItemProps: any, defaultDom: React.ReactNode) => {
       const currentPath = history.location.pathname;
@@ -60,8 +64,8 @@ export const layout = () => {
     // Ẩn banner khi đang ở trang tạo bài viết (từ manh-fe-post-interaction)
     childrenRender: (children: React.ReactNode) => {
       return (
-        <>
-          {history.location.pathname !== '/post/create' && (
+        <App>
+          {!['/post/create', '/chatroom', '/dashboard'].includes(history.location.pathname) && (
             <div style={{ width: '100%', background: '#09081e' }}>
               <img
                 src="/banner-mayfest.png"
@@ -71,7 +75,7 @@ export const layout = () => {
             </div>
           )}
           {children}
-        </>
+        </App>
       );
     },
   };

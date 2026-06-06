@@ -222,31 +222,6 @@
 }
 
 .statCol {
-  @media (max-inline-size: 1366px) {
-    :global(.ant-col-lg-4) {
-      flex: 0 0 calc(33.333% - 11px) !important;
-      max-inline-size: calc(33.333% - 11px) !important;
-    }
-  }
-
-  @media (max-inline-size: 768px) {
-    :global(.ant-col-md-6) {
-      flex: 0 0 calc(50% - 8px) !important;
-      max-inline-size: calc(50% - 8px) !important;
-    }
-  }
-
-  @media (max-inline-size: 480px) {
-    :global(.ant-col-sm-8) {
-      flex: 0 0 100% !important;
-      max-inline-size: 100% !important;
-    }
-
-    :global(.ant-col-xs-12) {
-      flex: 0 0 calc(50% - 8px) !important;
-      max-inline-size: calc(50% - 8px) !important;
-    }
-  }
 }
 
 .statCard {
@@ -529,27 +504,7 @@
 }
 
 // Responsive Breakpoints
-@media (max-inline-size: 1440px) {
-  .statisticsRow {
-    :global(.ant-col) {
-      &:global(.ant-col-lg-4) {
-        flex: 0 0 calc(33.333% - 10.67px) !important;
-        max-inline-size: calc(33.333% - 10.67px) !important;
-      }
-    }
-  }
-}
-
 @media (max-inline-size: 1366px) {
-  .statisticsRow {
-    :global(.ant-col) {
-      &:global(.ant-col-lg-4) {
-        flex: 0 0 calc(33.333% - 10.67px) !important;
-        max-inline-size: calc(33.333% - 10.67px) !important;
-      }
-    }
-  }
-
   .dashboardContainer {
     padding: 24px 32px;
   }
@@ -559,15 +514,6 @@
 @media (max-inline-size: 768px) {
   .dashboardContainer {
     padding: 16px;
-  }
-
-  .statisticsRow {
-    :global(.ant-col) {
-      &:global(.ant-col-md-6) {
-        flex: 0 0 calc(50% - 8px) !important;
-        max-inline-size: calc(50% - 8px) !important;
-      }
-    }
   }
 
   .headerRight {
@@ -626,12 +572,7 @@
     }
   }
 
-  .statisticsRow {
-    :global(.ant-col-xs-12) {
-      flex: 0 0 calc(50% - 8px) !important;
-      max-inline-size: calc(50% - 8px) !important;
-    }
-  }
+
 
   .statCard {
     padding: 12px;
