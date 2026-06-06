@@ -32,3 +32,39 @@ export const forgotPasswordApi = async (
 ): Promise<void> => {
   return request.post('/auth/forgot-password', data);
 };
+
+// =====================
+// REFRESH
+// =====================
+export const refreshApi = async (refreshToken: string) => {
+  return request.post('/auth/refresh', { refreshToken });
+};
+
+// =====================
+// LOGOUT
+// =====================
+export const logoutApi = async (refreshToken: string) => {
+  return request.post('/auth/logout', { refreshToken });
+};
+
+// =====================
+// ME
+// =====================
+export const meApi = async () => {
+  return request.get('/auth/me');
+};
+
+// =====================
+// VERIFY / RESEND / RESET
+// =====================
+export const verifyEmailApi = async (token: string) => {
+  return request.post('/auth/verify-email', { token });
+};
+
+export const resendVerificationApi = async (email: string) => {
+  return request.post('/auth/resend-verification', { email });
+};
+
+export const resetPasswordApi = async (token: string, newPassword: string) => {
+  return request.post('/auth/reset-password', { token, newPassword });
+};

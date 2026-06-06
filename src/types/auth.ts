@@ -12,7 +12,7 @@ export interface LoginPayload {
 // REGISTER
 // =====================
 export interface RegisterPayload {
-  name: string;
+  fullName: string;
   email: string;
   password: string;
   confirmPassword?: string;

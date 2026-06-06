@@ -13,6 +13,7 @@ import {
   Form,
   Input,
   Typography,
+  message,
 } from 'antd';
 
 import { useState } from 'react';
@@ -31,8 +32,13 @@ export default function RegisterPage() {
     useState('');
 
   const handleRegister = async () => {
+    if (password !== confirmPassword) {
+      message.error('Mật khẩu và xác nhận mật khẩu không khớp');
+      return;
+    }
+
     const res = await register({
-      name,
+      fullName: name,
       email,
       password,
       confirmPassword,

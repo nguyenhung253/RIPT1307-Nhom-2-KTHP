@@ -12,7 +12,7 @@ const API_KEY =
   '78a14e6bae1a8844690c2c7823662b2e56690c5266e2029993a889808f95fe65';
 
 const request = axios.create({
-  baseURL: BASE_URL,
+  baseURL: `${BASE_URL}/api/v1`,
   timeout: 10000,
 });
 
@@ -33,5 +33,18 @@ request.interceptors.request.use(
     return config;
   },
 );
+
+// Trả về trực tiếp payload đã chuẩn hoá từ backend: `data.data`.
+request.interceptors.response.use((resp) => {
+  // backend trả theo { success: true, data: ... }
+  const payload = resp.data && resp.data.data ? resp.data.data : resp.data;
+
+  // Chuẩn hoá accessToken -> token để frontend cũ vẫn hoạt động
+  if (payload && payload.accessToken && !payload.token) {
+    payload.token = payload.accessToken;
+  }
+
+  return payload;
+});
 
 export default request;

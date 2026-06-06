@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { message } from 'antd';
 
 import { chatRoomService } from '@/services/chatRoomService';
+import chatApi from '@/services/chatApi';
+import { socket } from '@/services/socket';
 
 import {
   Room,
@@ -61,15 +63,14 @@ export const useChatRoomModel = () => {
   const [selectedRoom, setSelectedRoom] =
     useState<Room>(defaultRooms[0]);
 
+  const prevRoomRef = useRef<Room | null>(null);
+
   useEffect(() => {
-    const savedRooms =
-      chatRoomService.getMyRooms();
+    let mounted = true;
 
-    const savedPinned =
-      chatRoomService.getPinnedRooms();
-
-    const customRooms =
-      chatRoomService.getCustomRooms();
+    const savedRooms = chatRoomService.getMyRooms();
+    const savedPinned = chatRoomService.getPinnedRooms();
+    const customRooms = chatRoomService.getCustomRooms();
 
     setMyRooms(savedRooms);
     setPinnedRooms(savedPinned);
@@ -80,6 +81,46 @@ export const useChatRoomModel = () => {
         ...customRooms,
       ]);
     }
+
+    // Load rooms from backend (best-effort)
+    void (async () => {
+      try {
+        const res = await chatApi.listRooms({ page: 1, limit: 50 });
+        if (!mounted) return;
+        const data = (res && (res.data || res)) || [];
+        if (Array.isArray(data)) {
+          const merged = [
+            ...defaultRooms.filter((d) => !data.find((r: any) => r.id === d.id)),
+            ...data,
+          ];
+          setRooms(merged);
+        }
+      } catch {
+        // ignore
+      }
+    })();
+
+    // Socket handlers
+    const handleNewMessage = (payload: { roomId: string; message: any }) => {
+      if (payload.roomId === selectedRoom?.id) {
+        setMessages((prev) => [...prev, payload.message]);
+      }
+    };
+
+    const handleTyping = (_payload: any) => {
+      // no-op for now
+    };
+
+    socket.on('chat:message:new', handleNewMessage);
+    socket.on('chat:typing:start', handleTyping);
+    socket.on('chat:typing:stop', handleTyping);
+
+    return () => {
+      mounted = false;
+      socket.off('chat:message:new', handleNewMessage);
+      socket.off('chat:typing:start', handleTyping);
+      socket.off('chat:typing:stop', handleTyping);
+    };
   }, []);
 
   const createRoom = (
@@ -100,35 +141,64 @@ export const useChatRoomModel = () => {
       count: 1,
     };
 
-    chatRoomService.addCustomRoom(
-      newRoom,
-    );
+    // Try create room on backend; fallback to local custom room
+    void (async () => {
+      try {
+        const payload: any = {
+          type: 'GROUP',
+          name: roomName,
+          memberIds: [],
+        };
 
-    const updatedRooms = [
-      ...rooms,
-      newRoom,
-    ];
+        const res = await chatApi.createRoom(payload as any);
+        const room = (res && (res.data || res)) || null;
+        if (room) {
+          const updatedRooms = [...rooms, room];
+          setRooms(updatedRooms);
 
-    setRooms(updatedRooms);
+          const updatedMyRooms = [...myRooms, room];
+          setMyRooms(updatedMyRooms);
+          chatRoomService.saveMyRooms(updatedMyRooms);
 
-    const updatedMyRooms = [
-      ...myRooms,
-      newRoom,
-    ];
+          setSelectedRoom(room);
+          setViewMode('myrooms');
 
-    setMyRooms(updatedMyRooms);
+          message.success('Tạo room thành công');
+          return;
+        }
+      } catch {
+        // ignore, fallback to local
+      }
 
-    chatRoomService.saveMyRooms(
-      updatedMyRooms,
-    );
+      // Fallback: local-only room
+      chatRoomService.addCustomRoom(newRoom);
 
-    setSelectedRoom(newRoom);
+      const updatedRooms = [
+        ...rooms,
+        newRoom,
+      ];
 
-    setViewMode('myrooms');
+      setRooms(updatedRooms);
 
-    message.success(
-      'Tạo room thành công',
-    );
+      const updatedMyRooms = [
+        ...myRooms,
+        newRoom,
+      ];
+
+      setMyRooms(updatedMyRooms);
+
+      chatRoomService.saveMyRooms(
+        updatedMyRooms,
+      );
+
+      setSelectedRoom(newRoom);
+
+      setViewMode('myrooms');
+
+      message.success(
+        'Tạo room thành công',
+      );
+    })();
   };
 
   const joinRoom = (room: Room) => {
@@ -145,6 +215,12 @@ export const useChatRoomModel = () => {
     chatRoomService.saveMyRooms(
       updated,
     );
+    // Join socket room
+    try {
+      socket.emit('chat:join-room', room.id);
+    } catch {
+      // ignore
+    }
   };
 
   const leaveRoom = (
@@ -179,7 +255,55 @@ export const useChatRoomModel = () => {
         defaultRooms[0],
       );
     }
+
+    try {
+      socket.emit('chat:leave-room', roomId);
+    } catch {
+      // ignore
+    }
   };
+
+  // Join/leave socket room and load messages when selectedRoom changes
+  useEffect(() => {
+    const prev = prevRoomRef.current;
+    if (prev && prev.id) {
+      socket.emit('chat:leave-room', prev.id);
+    }
+
+    if (selectedRoom && selectedRoom.id) {
+      socket.emit('chat:join-room', selectedRoom.id);
+
+      void (async () => {
+        try {
+          const res = await chatApi.getMessages(selectedRoom.id, { page: 1, limit: 50 });
+          const data = (res && (res.data || res)) || [];
+          if (Array.isArray(data)) {
+            setMessages(
+              data.map((m: any) => ({
+                id: m.id || m._id || Date.now(),
+                name: m.senderName || m.name || 'Unknown',
+                avatar: m.senderAvatar || m.avatar || '',
+                time: m.createdAt || m.time || new Date().toLocaleTimeString(),
+                color: '#1677ff',
+                content: m.content,
+                reactions: m.reactions || [],
+              })),
+            );
+            // Mark room as read after loading messages
+            try {
+              await chatApi.markRead(selectedRoom.id);
+            } catch {
+              // ignore
+            }
+          }
+        } catch {
+          // ignore
+        }
+      })();
+    }
+
+    prevRoomRef.current = selectedRoom;
+  }, [selectedRoom]);
 
   const pinRoom = (
     roomId: string,
@@ -278,6 +402,28 @@ export const useChatRoomModel = () => {
       ...prev,
       newMessage,
     ]);
+
+    // REST fallback: gửi message lên backend nếu có kết nối
+    try {
+      if (selectedRoom && selectedRoom.id) {
+        // fire-and-forget
+        void chatApi.sendMessage(selectedRoom.id, { content });
+      }
+    } catch (err) {
+      // ignore errors; messages will still appear locally
+      // eslint-disable-next-line no-console
+      console.debug('chat send fallback failed', err);
+    }
+  };
+
+  const deleteMessage = async (roomId: string, messageId: string) => {
+    try {
+      await chatApi.deleteMessage(roomId, messageId);
+      setMessages((prev) => prev.filter((m) => String(m.id) !== String(messageId)));
+      return true;
+    } catch (err) {
+      return false;
+    }
   };
 
   return {
@@ -298,7 +444,7 @@ export const useChatRoomModel = () => {
     leaveRoom,
     pinRoom,
     deleteRoom,
-
     sendMessage,
+    deleteMessage,
   };
 };
