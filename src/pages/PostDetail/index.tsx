@@ -55,14 +55,8 @@ const markdownToHtml = (text: string) => {
       /^> (.*)$/gm,
       '<blockquote style="border-left: 4px solid #d9d9d9; padding-left: 12px; color: #666; margin: 12px 0;">$1</blockquote>',
     )
-    .replace(
-      /^- (.*)$/gm,
-      '<div style="margin-left: 20px;">• $1</div>',
-    )
-    .replace(
-      /^1\. (.*)$/gm,
-      '<div style="margin-left: 20px;">1. $1</div>',
-    )
+    .replace(/^- (.*)$/gm, '<div style="margin-left: 20px;">• $1</div>')
+    .replace(/^1\. (.*)$/gm, '<div style="margin-left: 20px;">1. $1</div>')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
     .replace(/~~(.*?)~~/g, '<del>$1</del>')
@@ -145,6 +139,7 @@ const mockComments = [
 const PostDetail: React.FC = () => {
   const { id } = useParams();
   const [showAvatar, setShowAvatar] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const {
     currentPost,
     loadPostDetail,
@@ -153,7 +148,7 @@ const PostDetail: React.FC = () => {
     addReply,
     voteComment,
     voteReply,
-  } = useModel('post');
+  } = useModel('post.post');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -194,24 +189,24 @@ const PostDetail: React.FC = () => {
 
   const detailStats = currentPost
     ? {
-      views: 0,
-      comments: currentPost.commentCount,
-      bookmarks: 0,
-    }
+        views: 0,
+        comments: currentPost.commentCount,
+        bookmarks: 0,
+      }
     : {
-      views: 23,
-      comments: 1,
-      bookmarks: 1,
-    };
+        views: 23,
+        comments: 1,
+        bookmarks: 1,
+      };
 
   const createdTocItems = currentPost?.content
     ? currentPost.content
-      .split('\n')
-      .filter((line) => /^#{1,3}\s/.test(line))
-      .map((line, index) => ({
-        key: String(index + 1),
-        title: line.replace(/^#{1,3}\s/, ''),
-      }))
+        .split('\n')
+        .filter((line) => /^#{1,3}\s/.test(line))
+        .map((line, index) => ({
+          key: String(index + 1),
+          title: line.replace(/^#{1,3}\s/, ''),
+        }))
     : [];
   return (
     <>
@@ -221,21 +216,33 @@ const PostDetail: React.FC = () => {
           <Col xs={0} md={2} className={styles.leftCol}>
             <div className={styles.floatingBar}>
               <div
-                className={`${styles.avatarWrapper} ${showAvatar ? styles.show : ''
-                  }`}
+                className={`${styles.avatarWrapper} ${
+                  showAvatar ? styles.show : ''
+                }`}
               >
                 {currentPost ? (
-                  <Avatar
-                    size={48}
-                    style={{
-                      backgroundColor: '#fff',
-                      color: '#5488c7',
-                      border: '1px solid #e0e0e0',
-                      fontSize: 22,
-                    }}
-                  >
-                    M
-                  </Avatar>
+                  currentPost.author?.avatarUrl ? (
+                    <Avatar
+                      size={48}
+                      src={currentPost.author.avatarUrl}
+                      style={{
+                        border: '1px solid #e0e0e0',
+                      }}
+                    />
+                  ) : (
+                    <Avatar
+                      size={48}
+                      style={{
+                        backgroundColor: '#fff',
+                        color: '#5488c7',
+                        border: '1px solid #e0e0e0',
+                        fontSize: 22,
+                      }}
+                    >
+                      {currentPost.author?.fullName?.charAt(0).toUpperCase() ||
+                        'M'}
+                    </Avatar>
+                  )
                 ) : (
                   <Avatar
                     size={48}
@@ -301,17 +308,27 @@ const PostDetail: React.FC = () => {
                 <Col>
                   <Space align="center" size="middle">
                     {currentPost ? (
-                      <Avatar
-                        size={48}
-                        style={{
-                          backgroundColor: '#fff',
-                          color: '#5488c7',
-                          border: '1px solid #e0e0e0',
-                          fontSize: 22,
-                        }}
-                      >
-                        M
-                      </Avatar>
+                      currentPost.author?.avatarUrl ? (
+                        <Avatar
+                          size={48}
+                          src={currentPost.author.avatarUrl}
+                          style={{
+                            border: '1px solid #e0e0e0',
+                          }}
+                        />
+                      ) : (
+                        <Avatar
+                          size={48}
+                          style={{
+                            backgroundColor: '#fff',
+                            color: '#5488c7',
+                            border: '1px solid #e0e0e0',
+                            fontSize: 22,
+                          }}
+                        >
+                          {currentPost.author?.fullName?.charAt(0).toUpperCase() || 'M'}
+                        </Avatar>
+                      )
                     ) : (
                       <Avatar
                         size={48}
@@ -321,11 +338,11 @@ const PostDetail: React.FC = () => {
                     <div>
                       <Space align="baseline">
                         <Text strong className={styles.authorName}>
-                          {currentPost ? 'Bạn' : 'Nguyễn Huy Hoàng'}
+                          {currentPost?.author?.fullName || 'Nguyễn Huy Hoàng'}
                         </Text>
 
                         <Text type="secondary" className={styles.authorHandle}>
-                          {currentPost ? '@phammanh' : '@hhoang'}
+                          @{currentPost?.author?.id || 'anonymous'}
                         </Text>
 
                         {!currentPost && (
@@ -337,13 +354,16 @@ const PostDetail: React.FC = () => {
                       <div className={styles.authorStats}>
                         <Space size="middle">
                           <span>
-                            <span className={styles.star}>★</span> {currentPost ? 0 : '6.5K'}
+                            <span className={styles.star}>★</span>{' '}
+                            {currentPost ? 0 : '6.5K'}
                           </span>
                           <span>
-                            <span className={styles.followers}>👥</span> {currentPost ? 0 : 92}
+                            <span className={styles.followers}>👥</span>{' '}
+                            {currentPost ? 0 : 92}
                           </span>
                           <span>
-                            <span className={styles.posts}>✏️</span> {currentPost ? 1 : 454}
+                            <span className={styles.posts}>✏️</span>{' '}
+                            {currentPost ? 1 : 454}
                           </span>
                         </Space>
                       </div>
@@ -386,37 +406,38 @@ const PostDetail: React.FC = () => {
                 />
               ) : (
                 <>
-
                   <Paragraph>Chào anh em cộng đồng QStack!</Paragraph>
                   <Paragraph>
                     Khi mới học code Laravel, chúng ta thường gõ{' '}
-                    <Text code>php artisan serve</Text>, thấy web chạy ầm ầm và tự
-                    nhủ: &quot;Dễ ợt!&quot;.
+                    <Text code>php artisan serve</Text>, thấy web chạy ầm ầm và
+                    tự nhủ: &quot;Dễ ợt!&quot;.
                   </Paragraph>
                   <Paragraph>
-                    Nhưng khi đưa ứng dụng lên Production (chạy thực tế), bạn không
-                    thể dùng lệnh đó mãi được. Đó là lúc chúng ta làm quen với mô
-                    hình Nginx đứng trước và PHP-FPM đứng sau xử lý code. Mọi thứ
-                    tưởng chừng êm đềm cho đến một ngày đẹp trời, app của bạn có
-                    chương trình Sale, traffic tăng vọt và đùng... &quot;502 Bad
-                    Gateway&quot; hiện ra trắng xóa màn hình. Bạn toát mồ hôi hột
-                    restart lại service, nó sống lại được vài phút rồi lại chết
-                    tiếp.
+                    Nhưng khi đưa ứng dụng lên Production (chạy thực tế), bạn
+                    không thể dùng lệnh đó mãi được. Đó là lúc chúng ta làm quen
+                    với mô hình Nginx đứng trước và PHP-FPM đứng sau xử lý code.
+                    Mọi thứ tưởng chừng êm đềm cho đến một ngày đẹp trời, app
+                    của bạn có chương trình Sale, traffic tăng vọt và đùng...
+                    &quot;502 Bad Gateway&quot; hiện ra trắng xóa màn hình. Bạn
+                    toát mồ hôi hột restart lại service, nó sống lại được vài
+                    phút rồi lại chết tiếp.
                   </Paragraph>
                   <Title level={2} id="section-1">
                     1. Cỗ máy thời gian: Tại sao chúng ta cần PHP-FPM?
                   </Title>
                   <Paragraph>
-                    Để hiểu tận gốc rễ, hãy lùi lại một chút về thời kỳ đồ đá của
-                    Web. Ngày xưa, khi Web chủ yếu là các trang HTML tĩnh, Web
-                    Server (như Apache) chỉ việc đọc file và trả về cho Client.
+                    Để hiểu tận gốc rễ, hãy lùi lại một chút về thời kỳ đồ đá
+                    của Web. Ngày xưa, khi Web chủ yếu là các trang HTML tĩnh,
+                    Web Server (như Apache) chỉ việc đọc file và trả về cho
+                    Client.
                   </Paragraph>
                   <Paragraph>
-                    Khi PHP ra đời để tạo web động, Apache cần một cách để giao tiếp
-                    với script PHP. Ban đầu người ta dùng CGI (Common Gateway
-                    Interface). Cách hoạt động của CGI cực kỳ &quot;cục súc&quot;:
-                    Với mỗi request tới, nó tạo ra một process mới hoàn toàn, load
-                    cấu hình PHP, chạy script, trả kết quả rồi hủy process đó đi.
+                    Khi PHP ra đời để tạo web động, Apache cần một cách để giao
+                    tiếp với script PHP. Ban đầu người ta dùng CGI (Common
+                    Gateway Interface). Cách hoạt động của CGI cực kỳ &quot;cục
+                    súc&quot;: Với mỗi request tới, nó tạo ra một process mới
+                    hoàn toàn, load cấu hình PHP, chạy script, trả kết quả rồi
+                    hủy process đó đi.
                   </Paragraph>
 
                   <Title level={2} id="section-2">
@@ -427,14 +448,15 @@ const PostDetail: React.FC = () => {
                   </Paragraph>
                   <ul>
                     <li>
-                      <strong>Nginx</strong> là anh chàng Lễ tân kiêm chạy bàn. Rất
-                      nhanh nhẹn, có thể nhận hàng ngàn order cùng lúc, phục vụ luôn
-                      các món nước giải khát đóng chai (Static files như ảnh, css,
-                      js).
+                      <strong>Nginx</strong> là anh chàng Lễ tân kiêm chạy bàn.
+                      Rất nhanh nhẹn, có thể nhận hàng ngàn order cùng lúc, phục
+                      vụ luôn các món nước giải khát đóng chai (Static files như
+                      ảnh, css, js).
                     </li>
                     <li>
-                      <strong>PHP-FPM</strong> là khu vực Nhà bếp. Đây là nơi chế
-                      biến các món ăn phức tạp (thực thi code PHP, query database).
+                      <strong>PHP-FPM</strong> là khu vực Nhà bếp. Đây là nơi
+                      chế biến các món ăn phức tạp (thực thi code PHP, query
+                      database).
                     </li>
                   </ul>
 
@@ -443,25 +465,26 @@ const PostDetail: React.FC = () => {
                   </Title>
                   <Paragraph>
                     Vấn đề lớn nhất khiến server sập là do cấu hình mặc định của
-                    PHP-FPM thường được thiết lập rất an toàn và nhỏ gọn, không phù
-                    hợp cho môi trường Production thực tế.
+                    PHP-FPM thường được thiết lập rất an toàn và nhỏ gọn, không
+                    phù hợp cho môi trường Production thực tế.
                   </Paragraph>
 
                   <Title level={2} id="section-4">
                     4. Tuyệt chiêu &quot;Xương máu&quot; bảo vệ Server
                   </Title>
                   <Paragraph>
-                    Sử dụng các công cụ cache như Redis hoặc Memcached để giảm tải
-                    cho DB. Giới hạn timeout chặt chẽ để process không bị treo vĩnh
-                    viễn.
+                    Sử dụng các công cụ cache như Redis hoặc Memcached để giảm
+                    tải cho DB. Giới hạn timeout chặt chẽ để process không bị
+                    treo vĩnh viễn.
                   </Paragraph>
 
                   <Title level={2} id="section-5">
                     5. Lời kết
                   </Title>
                   <Paragraph>
-                    Tối ưu Server là một nghệ thuật và người quản trị hệ thống là
-                    một nghệ sĩ. Chúc các bạn may mắn trong đợt tải cao sắp tới!
+                    Tối ưu Server là một nghệ thuật và người quản trị hệ thống
+                    là một nghệ sĩ. Chúc các bạn may mắn trong đợt tải cao sắp
+                    tới!
                   </Paragraph>
                 </>
               )}
@@ -485,7 +508,7 @@ const PostDetail: React.FC = () => {
             </div>
           </Col>
 
-          { }
+          {}
           <Col xs={0} md={6} className={styles.rightCol}>
             <div className={styles.tocWrapper}>
               <Text type="secondary" className={styles.tocTitle}>
@@ -519,7 +542,8 @@ const PostDetail: React.FC = () => {
                     {
                       key: '1',
                       href: '#section-1',
-                      title: '1. Cỗ máy thời gian: Tại sao chúng ta cần PHP-FPM?',
+                      title:
+                        '1. Cỗ máy thời gian: Tại sao chúng ta cần PHP-FPM?',
                     },
                     {
                       key: '2',
@@ -548,7 +572,7 @@ const PostDetail: React.FC = () => {
           </Col>
         </Row>
 
-        { }
+        {}
         <div className={styles.relatedSection}>
           <Title level={3} className={styles.relatedTitle}>
             Bài viết liên quan
@@ -618,7 +642,10 @@ const PostDetail: React.FC = () => {
                     },
                   ]}
                 >
-                  <Input.TextArea rows={3} placeholder="Nhập bình luận của bạn..." />
+                  <Input.TextArea
+                    rows={3}
+                    placeholder="Nhập bình luận của bạn..."
+                  />
                 </Form.Item>
 
                 <Button type="primary" htmlType="submit">
@@ -630,100 +657,218 @@ const PostDetail: React.FC = () => {
 
               {(currentPost.comments || []).map((comment) => (
                 <div key={comment.id} className={styles.commentItem}>
-                  <Avatar size={48}>M</Avatar>
-
-                  <div className={styles.commentContent}>
-                    <div className={styles.commentHeader}>
-                      <Text strong className={styles.commentAuthor}>
-                        {comment.author}
-                      </Text>
-                    </div>
-                    <Paragraph className={styles.commentText}>
-                      {comment.content}
-                    </Paragraph>
-
-                    <div className={styles.commentActions}>
-                      <Button
-                        type="text"
-                        size="small"
-                        onClick={() => voteComment(comment.id, 1)}
-                      >
-                        <CaretUpOutlined /> {comment.voteCount || 0}
-                      </Button>
-
-                      <Button
-                        type="text"
-                        size="small"
-                        onClick={() => voteComment(comment.id, -1)}
-                      >
-                        <CaretDownOutlined />
-                      </Button>
-                    </div>
-
-                    {(comment.replies || []).map((reply) => (
-                      <div
-                        key={reply.id}
-                        style={{
-                          marginTop: 12,
-                          marginLeft: 32,
-                          padding: 12,
-                          borderLeft: '3px solid #1677ff',
-                          background: '#fafafa',
-                          borderRadius: 6,
-                        }}
-                      >
-                        <Text strong>{reply.author}</Text>
-
-                        <Paragraph style={{ marginTop: 8, marginBottom: 8 }}>
-                          {reply.content}
-                        </Paragraph>
-
-                        <Space>
-                          <Button
-                            type="text"
-                            size="small"
-                            onClick={() => voteReply(comment.id, reply.id, 1)}
-                          >
-                            <CaretUpOutlined /> {reply.voteCount || 0}
-                          </Button>
-
-                          <Button
-                            type="text"
-                            size="small"
-                            onClick={() => voteReply(comment.id, reply.id, -1)}
-                          >
-                            <CaretDownOutlined />
-                          </Button>
-                        </Space>
-                      </div>
-                    ))}
-
-                    <Form
-                      layout="vertical"
-                      style={{ marginTop: 12 }}
-                      onFinish={(values: { reply: string }) => {
-                        addReply(comment.id, values.reply);
+                  <div className={styles.commentWrapper}>
+                    <Avatar
+                      size={40}
+                      src={
+                        typeof comment.author === 'object'
+                          ? comment.author?.avatarUrl
+                          : undefined
+                      }
+                      style={{
+                        flexShrink: 0,
+                        backgroundColor: '#1677ff',
                       }}
                     >
-                      <Form.Item
-                        name="reply"
-                        rules={[
-                          {
-                            required: true,
-                            message: 'Vui lòng nhập nội dung trả lời',
-                          },
-                        ]}
-                      >
-                        <Input.TextArea
-                          rows={2}
-                          placeholder="Trả lời bình luận này..."
-                        />
-                      </Form.Item>
+                      {typeof comment.author === 'string'
+                        ? comment.author.charAt(0).toUpperCase()
+                        : comment.author?.fullName?.charAt(0).toUpperCase() ||
+                          'M'}
+                    </Avatar>
 
-                      <Button size="small" htmlType="submit">
-                        Gửi trả lời
-                      </Button>
-                    </Form>
+                    <div className={styles.commentContent}>
+                      <div className={styles.commentHeader}>
+                        <Space size={8} align="center">
+                          <Text strong className={styles.commentAuthor}>
+                            {typeof comment.author === 'string'
+                              ? comment.author
+                              : comment.author?.fullName ||
+                                'Người dùng ẩn danh'}
+                          </Text>
+                          <Text type="secondary" className={styles.commentTime}>
+                            {new Date(comment.createdAt).toLocaleDateString(
+                              'vi-VN',
+                            )}
+                          </Text>
+                        </Space>
+                      </div>
+
+                      <Paragraph className={styles.commentText}>
+                        {comment.content}
+                      </Paragraph>
+
+                      <div className={styles.commentActions}>
+                        <Space size={16}>
+                          <Button
+                            type="text"
+                            size="small"
+                            className={styles.voteBtn}
+                            onClick={() => voteComment(comment.id, 1)}
+                          >
+                            <CaretUpOutlined /> {comment.voteCount || 0}
+                          </Button>
+
+                          <Button
+                            type="text"
+                            size="small"
+                            className={styles.replyBtn}
+                            onClick={() => {
+                              if (replyingTo === comment.id) {
+                                setReplyingTo(null); // Đóng form nếu đang mở
+                              } else {
+                                setReplyingTo(comment.id); // Mở form cho comment này
+                              }
+                            }}
+                          >
+                            {replyingTo === comment.id ? 'Hủy' : 'Trả lời'}
+                          </Button>
+
+                          <Button
+                            type="text"
+                            size="small"
+                            className={styles.shareBtn}
+                          >
+                            Chia sẻ
+                          </Button>
+
+                          <Button
+                            type="text"
+                            size="small"
+                            className={styles.moreBtn}
+                            icon={<span>•••</span>}
+                          />
+                        </Space>
+                      </div>
+
+                      {(comment.replies || []).map((reply) => (
+                        <div key={reply.id} className={styles.replyItem}>
+                          <Avatar
+                            size={32}
+                            src={
+                              typeof reply.author === 'object'
+                                ? reply.author?.avatarUrl
+                                : undefined
+                            }
+                            style={{
+                              flexShrink: 0,
+                              backgroundColor: '#52c41a',
+                            }}
+                          >
+                            {typeof reply.author === 'string'
+                              ? reply.author.charAt(0).toUpperCase()
+                              : reply.author?.fullName
+                                  ?.charAt(0)
+                                  .toUpperCase() || 'R'}
+                          </Avatar>
+
+                          <div className={styles.replyContent}>
+                            <div className={styles.replyHeader}>
+                              <Space size={8} align="center">
+                                <Text strong className={styles.replyAuthor}>
+                                  {typeof reply.author === 'string'
+                                    ? reply.author
+                                    : reply.author?.fullName ||
+                                      'Người dùng ẩn danh'}
+                                </Text>
+                                <Text
+                                  type="secondary"
+                                  className={styles.replyTime}
+                                >
+                                  {new Date(reply.createdAt).toLocaleDateString(
+                                    'vi-VN',
+                                  )}
+                                </Text>
+                              </Space>
+                            </div>
+
+                            <Paragraph className={styles.replyText}>
+                              {reply.content}
+                            </Paragraph>
+
+                            <div className={styles.replyActions}>
+                              <Space size={12}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  className={styles.voteBtn}
+                                  onClick={() =>
+                                    voteReply(comment.id, reply.id, 1)
+                                  }
+                                >
+                                  <CaretUpOutlined /> {reply.voteCount || 0}
+                                </Button>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  className={styles.replyBtn}
+                                >
+                                  Trả lời
+                                </Button>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  className={styles.shareBtn}
+                                >
+                                  Chia sẻ
+                                </Button>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  className={styles.moreBtn}
+                                  icon={<span>•••</span>}
+                                />
+                              </Space>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      {replyingTo === comment.id && (
+                        <Form
+                          layout="vertical"
+                          className={styles.replyForm}
+                          onFinish={(values: { reply: string }) => {
+                            addReply(comment.id, values.reply);
+                            setReplyingTo(null);
+                          }}
+                        >
+                          <Form.Item
+                            name="reply"
+                            style={{ marginBottom: 8 }}
+                            rules={[
+                              {
+                                required: true,
+                                message: 'Vui lòng nhập nội dung trả lời',
+                              },
+                            ]}
+                          >
+                            <Input.TextArea
+                              rows={2}
+                              placeholder="Viết câu trả lời..."
+                              className={styles.replyInput}
+                              autoFocus
+                            />
+                          </Form.Item>
+
+                          <Space>
+                            <Button
+                              size="small"
+                              type="primary"
+                              htmlType="submit"
+                              className={styles.replySubmitBtn}
+                            >
+                              Gửi
+                            </Button>
+                            <Button
+                              size="small"
+                              onClick={() => setReplyingTo(null)}
+                            >
+                              Hủy
+                            </Button>
+                          </Space>
+                        </Form>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -752,7 +897,11 @@ const PostDetail: React.FC = () => {
                         </Paragraph>
 
                         <div className={styles.commentActions}>
-                          <Button type="text" size="small" className={styles.likeBtn}>
+                          <Button
+                            type="text"
+                            size="small"
+                            className={styles.likeBtn}
+                          >
                             <LikeOutlined /> {comment.likes}
                           </Button>
 
