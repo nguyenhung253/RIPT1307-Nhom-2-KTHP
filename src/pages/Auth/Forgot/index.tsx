@@ -7,11 +7,25 @@ import {
   Typography,
 } from 'antd';
 
+import { useState } from 'react';
 import styles from './index.less';
+import { useAuthModel } from '@/models/authModel';
 
 const { Title, Text } = Typography;
 
 export default function ForgotPasswordPage() {
+  const { forgotPassword, loading } = useAuthModel();
+
+  const [email, setEmail] = useState('');
+
+  const handleSubmit = async () => {
+    const res = await forgotPassword({ email });
+
+    if (res !== false) {
+      history.push('/auth/login');
+    }
+  };
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
@@ -37,12 +51,14 @@ export default function ForgotPasswordPage() {
           </Text>
         </div>
 
-        <Form layout="vertical">
+        <Form layout="vertical" onFinish={handleSubmit}>
           <Form.Item>
             <Input
               size="large"
               prefix={<MailOutlined />}
               placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </Form.Item>
 
@@ -50,10 +66,9 @@ export default function ForgotPasswordPage() {
             type="primary"
             block
             size="large"
+            loading={loading}
+            htmlType="submit"
             className={styles.button}
-            onClick={() => {
-              history.push('/login');
-            }}
           >
             Gửi yêu cầu
           </Button>
@@ -61,9 +76,12 @@ export default function ForgotPasswordPage() {
 
         <div className={styles.footer}>
           Quay lại{' '}
-          <a href="/login">
+          <span
+            className={styles.link}
+            onClick={() => history.push('/login')}
+          >
             Đăng nhập
-          </a>
+          </span>
         </div>
       </div>
     </div>
