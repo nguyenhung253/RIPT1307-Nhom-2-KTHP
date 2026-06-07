@@ -1,64 +1,103 @@
-# QStack
+#  QStack - Modern Developer Discussion & Q&A Platform
 
-Dự án QStack được xây dựng bằng **UmiJS Max** (`@umijs/max`). Dưới đây là hướng dẫn chi tiết để cài đặt và chạy dự án trên môi trường local.
+<div align="center">
+  <img src="public/qstack-logo.svg" alt="QStack Logo" width="120" height="120" />
+  <p><em>Nền tảng Hỏi đáp, Thảo luận & Trò chuyện trực tuyến dành cho Cộng đồng Lập trình viên</em></p>
 
-## Yêu cầu môi trường
+  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![Ant Design](https://img.shields.io/badge/Ant%20Design-0190FF?style=for-the-badge&logo=antdesign&logoColor=white)](https://ant.design/)
+  [![UmiJS](https://img.shields.io/badge/UmiJS%20Max-1890FF?style=for-the-badge&logo=umi&logoColor=white)](https://umijs.org/)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+</div>
 
-- **Node.js**: Phiên bản 18.x trở lên (khuyến nghị).
-- **Trình quản lý gói**: Dự án này sử dụng `pnpm`. Hãy chắc chắn rằng bạn đã cài đặt `pnpm` (nếu chưa, bạn có thể cài đặt bằng lệnh `npm install -g pnpm`).
+---
 
-## Hướng dẫn cài đặt
+##  Tính năng nổi bật (Features)
 
-1. **Clone dự án về máy** :
+*   ** Bảng tin & Hỏi đáp (Q&A & Discussion Feed):** Đăng bài viết chia sẻ kiến thức, đặt câu hỏi lập trình, lọc bài viết theo tags và thảo luận sôi nổi.
+*   ** Phòng Chat Real-time (Chatrooms):** Hệ thống phòng chat trực tuyến được kết nối qua Socket.io, hỗ trợ tạo phòng, ghim phòng, hiển thị danh sách thành viên nổi bật & online.
+*   ** Trang Dashboard Phân tích:** Giao diện Dashboard trực quan hiển thị thống kê tổng quan về bài viết, người dùng, thẻ tag và bình luận mới nhất.
+*   ** Thiết kế Tối ưu Responsive:** Giao diện hiển thị hoàn hảo trên mọi kích thước màn hình từ Desktop, Tablet cho đến các thiết bị di động.
+*   ** Premium UI/UX:** Sử dụng thư viện thiết kế cao cấp Ant Design kết hợp với bộ nhận diện thương hiệu QStack hiện đại, mượt mà.
 
-   ```bash
-   git clone https://github.com/nguyenhung253/QStack.git
-   cd QStack
-   ```
+---
 
-2. **Cài đặt các thư viện (dependencies)**:
+##  Công nghệ sử dụng (Tech Stack)
 
-   Tại thư mục gốc của dự án, chạy lệnh sau:
+### Frontend
+*   **Framework chính:** [UmiJS Max](https://umijs.org/) (React framework tối ưu hiệu năng)
+*   **Giao diện & Cấu trúc:** React, Ant Design, Pro-Components
+*   **Ngôn ngữ:** TypeScript
+*   **Real-time Connection:** Socket.io-Client
+*   **Quản lý State:** Umi model
 
-   ```bash
-   pnpm install
-   ```
+### Backend & Database 
+*   **Server Engine:** Node.js, Express
+*   **Database ORM:** Prisma
+*   **Database:** PostgreSQL
+*   **Real-time Socket:** Socket.io
 
-3. **Cấu hình biến môi trường**:
+### Deploy and Maintain
+*   **Cloud: AWS EC2
+*   **Reverse Proxy: nginx
+*   **SSL Certificate Bot
+---
 
-   Tạo file `.env` từ file `.env.example` bằng lệnh:
+##  Hướng dẫn cài đặt dưới Local (Installation)
 
-   ```bash
-   cp .env.example .env
-   ```
+### Yêu cầu hệ thống (Prerequisites)
+*   **Node.js**: Phiên bản 18.x trở lên
+*   **Pnpm**: Trình quản lý gói chính thức của dự án (cài đặt qua `npm i -g pnpm`)
 
-   _(Lưu ý cập nhật lại các giá trị cấu hình bên trong file `.env` nếu cần thiết đối với môi trường máy của bạn)_.
+### Các bước cài đặt chi tiết
 
-## Chạy dự án (Development)
+1.  **Tải mã nguồn dự án về máy:**
+    ```bash
+    git clone https://github.com/nguyenhung253/QStack.git
+    cd QStack
+    ```
 
-Để khởi động server ở chế độ phát triển (development), bạn chạy lệnh sau:
+2.  **Cài đặt các gói thư viện phụ thuộc:**
+    ```bash
+    pnpm install
+    ```
 
-```bash
-pnpm run dev
-# hoặc
-npm run dev
-```
+3.  **Thiết lập biến môi trường (Environment Variables):**
+    Sao chép tệp cấu hình mẫu:
+    ```bash
+    cp .env.example .env
+    ```
+    Mở file `.env` và cập nhật lại các tham số cấu hình kết nối tới Backend API nếu cần:
+    ```env
+    # Ví dụ cấu hình .env
+    API-URL=https://api.qstackdev.tech
+    x-api-key=78a14e6bae1a8844690c2c7823662b2e56690c5266e2029993a889808f95fe65
+    ```
 
-Sau khi server khởi động thành công, trình duyệt sẽ tự động mở hoặc bạn có thể truy cập dự án qua địa chỉ: [http://localhost:8000](http://localhost:8000).
+---
 
-## Build dự án (Production)
+##  Lệnh vận hành (Development & Production Scripts)
 
-Để build ứng dụng chuẩn bị cho việc deploy lên môi trường production:
+Tại thư mục gốc của dự án, bạn có thể chạy các lệnh sau:
 
-```bash
-pnpm run build
-# hoặc
-npm run build
-```
+| Lệnh (Command) | Vai trò (Description) |
+| :--- | :--- |
+| **`pnpm run dev`** | Khởi chạy máy chủ phát triển tại địa chỉ `http://localhost:8000` |
+| **`pnpm run build`** | Biên dịch tối ưu hóa mã nguồn và xuất bản ra thư mục `/dist` cho Production |
+| **`pnpm run setup`** | Tự động sinh ra cấu hình kiểu dữ liệu TypeScript cho UmiJS |
+| **`pnpm run format`** | Tự động định dạng toàn bộ mã nguồn sử dụng Prettier |
 
-Quá trình build sẽ tạo ra thư mục `dist` chứa các file tĩnh (HTML, CSS, JS) đã được tối ưu hoá.
+---
 
-## Các lệnh (Scripts) khác
+##  Đóng góp phát triển (Contributing)
 
-- `pnpm run format`: Format lại code cho chuẩn bằng Prettier.
-- `pnpm run setup`: Sinh ra các file type và cấu hình tạm của umi vào thư mục `.umi` (Thường được tự động chạy sau khi `install`).
+Mọi đóng góp nhằm cải tiến dự án đều được chào đón! Quy trình đóng góp:
+1. Fork dự án này.
+2. Tạo nhánh tính năng mới (`git checkout -b feature/AmazingFeature`).
+3. Commit thay đổi (`git commit -m 'Add some AmazingFeature'`).
+4. Push nhánh của bạn (`git push origin feature/AmazingFeature`).
+5. Tạo Pull Request trên GitHub.
+
+---
+
+
