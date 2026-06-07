@@ -12,6 +12,7 @@ import {
   StarFilled,
   TeamOutlined,
   EditOutlined,
+  FlagOutlined,
 } from '@ant-design/icons';
 import { useModel, useParams, history } from '@umijs/max';
 import {
@@ -21,8 +22,6 @@ import {
   Card,
   Col,
   Divider,
-  Form,
-  Input,
   Row,
   Space,
   Tag,
@@ -30,6 +29,10 @@ import {
   Spin,
 } from 'antd';
 import React, { useEffect, useState, useMemo } from 'react';
+import { getTagsApi } from '@/services/tag';
+import { EditPostModal } from './components/EditPostModal';
+import { ReportModal } from './components/ReportModal';
+import { CommentSection } from './components/CommentSection';
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
@@ -108,19 +111,39 @@ const PostDetail: React.FC = () => {
   const { id } = useParams();
   const { user } = useModel('auth.auth');
   const [showAvatar, setShowAvatar] = useState(false);
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const {
     posts,
     loadPosts,
     currentPost,
     loadPostDetail,
     votePost,
-    addComment,
-    addReply,
-    voteComment,
-    voteReply,
     loading,
   } = useModel('post.post');
+
+  // Local states for report feature
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [reportTargetType, setReportTargetType] = useState<'post' | 'comment'>('post');
+  const [reportTargetId, setReportTargetId] = useState<string | number>('');
+
+  // Local states for post editing
+  const [isEditPostModalOpen, setIsEditPostModalOpen] = useState(false);
+  const [tagOptions, setTagOptions] = useState<{ label: string; value: string }[]>([]);
+
+  useEffect(() => {
+    getTagsApi()
+      .then((tags) => {
+        setTagOptions(tags.map((t) => ({ label: t.name, value: t.id })));
+      })
+      .catch((err) => {
+        console.error('Failed to load tags:', err);
+      });
+  }, []);
+
+  const openReportModal = (targetType: 'post' | 'comment', targetId: string | number) => {
+    setReportTargetType(targetType);
+    setReportTargetId(targetId);
+    setIsReportModalOpen(true);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -370,6 +393,31 @@ const PostDetail: React.FC = () => {
                   </Space>
                 </Col>
                 <Col style={{ textAlign: 'right' }}>
+                  <Space style={{ marginBottom: 8 }}>
+                    {user && (user.id === currentPost.author?.id || user.id === currentPost.authorId) ? (
+                      <Button
+                        type="primary"
+                        icon={<EditOutlined />}
+                        size="small"
+                        onClick={() => setIsEditPostModalOpen(true)}
+                      >
+                        Chỉnh sửa
+                      </Button>
+                    ) : (
+                      user && (
+                        <Button
+                          type="text"
+                          danger
+                          icon={<FlagOutlined />}
+                          size="small"
+                          onClick={() => openReportModal('post', currentPost.id)}
+                        >
+                          Báo cáo
+                        </Button>
+                      )
+                    )}
+                  </Space>
+                  <br />
                   <Text type="secondary" className={styles.publishMeta}>
                     Đã đăng vào ngày {new Date(currentPost.createdAt).toLocaleDateString('vi-VN')}
                   </Text>
@@ -487,294 +535,28 @@ const PostDetail: React.FC = () => {
           </Row>
         </div>
 
-        {/* Comments Section */}
-        <div className={styles.commentsSection}>
-          <Title level={3} className={styles.commentsTitle}>
-            Bình luận
-          </Title>
-
-          {user ? (
-            <Form
-              layout="vertical"
-              onFinish={(values: { comment: string }) => {
-                addComment(values.comment);
-              }}
-            >
-              <Form.Item
-                name="comment"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập bình luận',
-                  },
-                ]}
-              >
-                <Input.TextArea
-                  rows={3}
-                  placeholder="Nhập bình luận của bạn..."
-                />
-              </Form.Item>
-
-              <Button type="primary" htmlType="submit">
-                Gửi bình luận
-              </Button>
-            </Form>
-          ) : (
-            <div className={styles.commentForm}>
-              <Text type="secondary" className={styles.loginPrompt}>
-                💬 Đăng nhập để bình luận
-              </Text>
-            </div>
-          )}
-
-          <Divider style={{ margin: '24px 0' }} />
-
-          {(currentPost.comments || []).map((comment) => (
-            <div key={comment.id} className={styles.commentItem}>
-              <div className={styles.commentWrapper}>
-                <Avatar
-                  size={40}
-                  src={
-                    typeof comment.author === 'object'
-                      ? comment.author?.avatarUrl
-                      : undefined
-                  }
-                  style={{
-                    flexShrink: 0,
-                    backgroundColor: '#1677ff',
-                  }}
-                >
-                  {typeof comment.author === 'string'
-                    ? comment.author.charAt(0).toUpperCase()
-                    : comment.author?.fullName?.charAt(0).toUpperCase() ||
-                      'M'}
-                </Avatar>
-
-                <div className={styles.commentContent}>
-                  <div className={styles.commentHeader}>
-                    <Space size={8} align="center">
-                      <Text strong className={styles.commentAuthor}>
-                        {typeof comment.author === 'string'
-                          ? comment.author
-                          : comment.author?.fullName ||
-                            'Người dùng ẩn danh'}
-                      </Text>
-                      <Text type="secondary" className={styles.commentTime}>
-                        {new Date(comment.createdAt).toLocaleDateString(
-                          'vi-VN',
-                        )}
-                      </Text>
-                    </Space>
-                  </div>
-
-                  <Paragraph className={styles.commentText}>
-                    {comment.content}
-                  </Paragraph>
-
-                  <div className={styles.commentActions}>
-                    <Space size={16}>
-                      <Space size={4} align="center" style={{ marginRight: 8 }}>
-                        <Button
-                          type="text"
-                          size="small"
-                          style={{ padding: 4 }}
-                          onClick={() => voteComment(comment.id, 1)}
-                        >
-                          <CaretUpOutlined style={{ fontSize: 16 }} />
-                        </Button>
-                        <Text strong style={{ fontSize: 14, minWidth: 16, textAlign: 'center', color: '#555' }}>
-                          {comment.voteCount || 0}
-                        </Text>
-                        <Button
-                          type="text"
-                          size="small"
-                          style={{ padding: 4 }}
-                          onClick={() => voteComment(comment.id, -1)}
-                        >
-                          <CaretDownOutlined style={{ fontSize: 16 }} />
-                        </Button>
-                      </Space>
-
-                      {user && (
-                        <Button
-                          type="text"
-                          size="small"
-                          className={styles.replyBtn}
-                          onClick={() => {
-                            if (replyingTo === comment.id) {
-                              setReplyingTo(null); // Đóng form nếu đang mở
-                            } else {
-                              setReplyingTo(comment.id); // Mở form cho comment này
-                            }
-                          }}
-                        >
-                          {replyingTo === comment.id ? 'Hủy' : 'Trả lời'}
-                        </Button>
-                      )}
-
-                      <Button
-                        type="text"
-                        size="small"
-                        className={styles.shareBtn}
-                      >
-                        Chia sẻ
-                      </Button>
-
-                      <Button
-                        type="text"
-                        size="small"
-                        className={styles.moreBtn}
-                        icon={<span>•••</span>}
-                      />
-                    </Space>
-                  </div>
-
-                  {(comment.replies || []).map((reply) => (
-                    <div key={reply.id} className={styles.replyItem}>
-                      <Avatar
-                        size={32}
-                        src={
-                          typeof reply.author === 'object'
-                            ? reply.author?.avatarUrl
-                            : undefined
-                        }
-                        style={{
-                          flexShrink: 0,
-                          backgroundColor: '#52c41a',
-                        }}
-                      >
-                        {typeof reply.author === 'string'
-                          ? reply.author.charAt(0).toUpperCase()
-                          : reply.author?.fullName
-                              ?.charAt(0)
-                              .toUpperCase() || 'R'}
-                      </Avatar>
-
-                      <div className={styles.replyContent}>
-                        <div className={styles.replyHeader}>
-                          <Space size={8} align="center">
-                            <Text strong className={styles.replyAuthor}>
-                              {typeof reply.author === 'string'
-                                ? reply.author
-                                : reply.author?.fullName ||
-                                  'Người dùng ẩn danh'}
-                            </Text>
-                            <Text
-                              type="secondary"
-                              className={styles.replyTime}
-                            >
-                              {new Date(reply.createdAt).toLocaleDateString(
-                                'vi-VN',
-                              )}
-                            </Text>
-                          </Space>
-                        </div>
-
-                        <Paragraph className={styles.replyText}>
-                          {reply.content}
-                        </Paragraph>
-
-                        <div className={styles.replyActions}>
-                          <Space size={12}>
-                            <Space size={2} align="center" style={{ marginRight: 6 }}>
-                              <Button
-                                type="text"
-                                size="small"
-                                style={{ padding: 2 }}
-                                onClick={() => voteReply(comment.id, reply.id, 1)}
-                              >
-                                <CaretUpOutlined style={{ fontSize: 14 }} />
-                              </Button>
-                              <Text strong style={{ fontSize: 13, minWidth: 12, textAlign: 'center', color: '#666' }}>
-                                {reply.voteCount || 0}
-                              </Text>
-                              <Button
-                                type="text"
-                                size="small"
-                                style={{ padding: 2 }}
-                                onClick={() => voteReply(comment.id, reply.id, -1)}
-                              >
-                                <CaretDownOutlined style={{ fontSize: 14 }} />
-                              </Button>
-                            </Space>
-                            <Button
-                              type="text"
-                              size="small"
-                              className={styles.replyBtn}
-                            >
-                              Trả lời
-                            </Button>
-                            <Button
-                              type="text"
-                              size="small"
-                              className={styles.shareBtn}
-                            >
-                              Chia sẻ
-                            </Button>
-                            <Button
-                              type="text"
-                              size="small"
-                              className={styles.moreBtn}
-                              icon={<span>•••</span>}
-                            />
-                          </Space>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {replyingTo === comment.id && user && (
-                    <Form
-                      layout="vertical"
-                      className={styles.replyForm}
-                      onFinish={(values: { reply: string }) => {
-                        addReply(comment.id, values.reply);
-                        setReplyingTo(null);
-                      }}
-                    >
-                      <Form.Item
-                        name="reply"
-                        style={{ marginBottom: 8 }}
-                        rules={[
-                          {
-                            required: true,
-                            message: 'Vui lòng nhập nội dung trả lời',
-                          },
-                        ]}
-                      >
-                        <Input.TextArea
-                          rows={2}
-                          placeholder="Viết câu trả lời..."
-                          className={styles.replyInput}
-                          autoFocus
-                        />
-                      </Form.Item>
-
-                      <Space>
-                        <Button
-                          size="small"
-                          type="primary"
-                          htmlType="submit"
-                          className={styles.replySubmitBtn}
-                        >
-                          Gửi
-                        </Button>
-                        <Button
-                          size="small"
-                          onClick={() => setReplyingTo(null)}
-                        >
-                          Hủy
-                        </Button>
-                      </Space>
-                    </Form>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <CommentSection
+          post={currentPost}
+          user={user}
+          openReportModal={openReportModal}
+        />
         </div>
       </Spin>
+
+      <EditPostModal
+        open={isEditPostModalOpen}
+        onCancel={() => setIsEditPostModalOpen(false)}
+        post={currentPost}
+        tagOptions={tagOptions}
+      />
+
+      <ReportModal
+        open={isReportModalOpen}
+        onCancel={() => setIsReportModalOpen(false)}
+        targetType={reportTargetType}
+        targetId={reportTargetId}
+      />
+
       <Footer />
     </>
   );
