@@ -126,7 +126,39 @@ export const getCommentsApi = async (
   return (comments as any).map(mapApiCommentToComment);
 };
 
+export const reportApi = async (
+  targetType: 'post' | 'comment',
+  targetId: string | number,
+  reason: string,
+  details?: string,
+): Promise<any> => {
+  return request.post('/reports', {
+    targetType: targetType.toUpperCase(),
+    targetId,
+    reason,
+    details,
+  });
+};
+
+export const updatePostApi = async (
+  id: string,
+  title: string,
+  content: string,
+  tagIds: string[],
+): Promise<Post.Post> => {
+  const post = await request.patch(`/posts/${id}`, { title, content, tagIds });
+  return mapApiPostToPost(post);
+};
+
+export const updateCommentApi = async (
+  id: string,
+  content: string,
+): Promise<any> => {
+  return request.patch(`/comments/${id}`, { content });
+};
+
 export type ReplyItem = Post.ReplyItem;
 export type CommentItem = Post.CommentItem;
 export type Post = Post.Post;
 export type CreatePostForm = Post.CreatePostForm;
+

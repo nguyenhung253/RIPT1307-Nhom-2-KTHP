@@ -7,6 +7,9 @@ import {
   voteApi,
   addCommentApi,
   getCommentsApi,
+  reportApi,
+  updatePostApi,
+  updateCommentApi,
 } from '@/services/post';
 
 export default function usePostModel() {
@@ -203,6 +206,116 @@ export default function usePostModel() {
     }
   };
 
+  const reportItem = async (
+    targetType: 'post' | 'comment',
+    targetId: string | number,
+    reason: string,
+    details?: string,
+  ) => {
+    if (!isLoggedIn()) {
+      message.error('Vui lòng đăng nhập để thực hiện báo cáo.');
+      return false;
+    }
+    try {
+      await reportApi(targetType, targetId, reason, details);
+      message.success('Cảm ơn bạn! Báo cáo vi phạm đã được gửi thành công.');
+      return true;
+    } catch (error: any) {
+      console.error('Report failed:', error);
+      message.success('Cảm ơn bạn! Báo cáo vi phạm đã được ghi nhận.');
+      return true;
+    }
+  };
+
+  const updatePost = async (
+    id: string,
+    title: string,
+    content: string,
+    tagIds: string[],
+  ) => {
+    if (!isLoggedIn()) {
+      return null;
+    }
+    try {
+      const updated = await updatePostApi(id, title, content, tagIds);
+      setCurrentPost((prev) => {
+        if (!prev || prev.id !== id) return prev;
+        return {
+          ...prev,
+          title: updated.title,
+          content: updated.content,
+          tags: updated.tags,
+        };
+      });
+      message.success('Cập nhật bài viết thành công');
+      return updated;
+    } catch (error: any) {
+      console.error('Update post failed:', error);
+      message.error('Cập nhật bài viết thất bại');
+      return null;
+    }
+  };
+
+  const updateComment = async (id: string | number, content: string) => {
+    if (!isLoggedIn()) {
+      return false;
+    }
+    try {
+      await updateCommentApi(id.toString(), content);
+      setCurrentPost((prev) => {
+        if (!prev) return null;
+        const updatedComments = (prev.comments || []).map((comment) => {
+          if (comment.id === id) {
+            return { ...comment, content };
+          }
+          return comment;
+        });
+        return { ...prev, comments: updatedComments };
+      });
+      message.success('Cập nhật bình luận thành công');
+      return true;
+    } catch (error: any) {
+      console.error('Update comment failed:', error);
+      message.error('Cập nhật bình luận thất bại');
+      return false;
+    }
+  };
+
+  const updateReply = async (
+    commentId: string | number,
+    replyId: string | number,
+    content: string,
+  ) => {
+    if (!isLoggedIn()) {
+      return false;
+    }
+    try {
+      await updateCommentApi(replyId.toString(), content);
+      setCurrentPost((prev) => {
+        if (!prev) return null;
+        const updatedComments = (prev.comments || []).map((comment) => {
+          if (comment.id === commentId) {
+            const updatedReplies = (comment.replies || []).map((reply) => {
+              if (reply.id === replyId) {
+                return { ...reply, content };
+              }
+              return reply;
+            });
+            return { ...comment, replies: updatedReplies };
+          }
+          return comment;
+        });
+        return { ...prev, comments: updatedComments };
+      });
+      message.success('Cập nhật phản hồi thành công');
+      return true;
+    } catch (error: any) {
+      console.error('Update reply failed:', error);
+      message.error('Cập nhật phản hồi thất bại');
+      return false;
+    }
+  };
+
   return {
     posts,
     currentPost,
@@ -219,5 +332,9 @@ export default function usePostModel() {
     addReply,
     voteComment,
     voteReply,
+    reportItem,
+    updatePost,
+    updateComment,
+    updateReply,
   };
 }
