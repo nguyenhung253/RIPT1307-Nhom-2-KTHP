@@ -8,6 +8,7 @@ export default defineConfig({
   model: {},
   initialState: {},
   request: {},
+  hash: true,
   favicons: ['/qstack-logo.svg'],
   define: {
     'process.env.QSTACK_API_URL': process.env['API-URL'] || 'https://api.qstackdev.tech',
@@ -44,16 +45,14 @@ export default defineConfig({
     },
 
     {
-      name: 'Thảo Luận',
-      path: '/discussion',
-      component: './Home', // TODO: ./Discussion
-    },
-
-    {
       name: 'Tags',
       path: '/tags',
       component: './Tags',
-      hideInMenu: true,
+    },
+
+    {
+      path: '/tags/:slug',
+      component: './Tags/Detail',
     },
 
     {

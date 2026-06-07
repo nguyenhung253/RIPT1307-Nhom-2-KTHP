@@ -1,55 +1,56 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Button, Select, Pagination } from 'antd';
-import { mockTagsData, TagItem } from './data'; 
-import { getTagsApi } from '@/services/tag';
+import { Row, Col, Card, Button, Select, Pagination, Spin } from 'antd';
+import { history, useModel } from '@umijs/max';
 
 const { Option } = Select;
 
 const TagsPage: React.FC = () => {
-  const [tags, setTags] = useState<TagItem[]>(mockTagsData);
+  const { tags, loading, loadTags, handleFollowToggle } = useModel('tag.tag');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [sortBy, setSortBy] = useState<string>('followers');
+  const [filterType, setFilterType] = useState<string>('all');
   const pageSize = 12; // Số lượng item hiển thị trên mỗi trang
 
   useEffect(() => {
-    getTagsApi()
-      .then((apiTags) => {
-        if (apiTags && apiTags.length > 0) {
-          const mapped = apiTags.map((t: any) => {
-            const mock = mockTagsData.find(
-              (m) => m.name.toLowerCase() === t.name.toLowerCase(),
-            );
-            return {
-              id: t.id,
-              name: t.name,
-              logo: mock?.logo || 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg',
-              postsCount: t.postCount || mock?.postsCount || 0,
-              questionsCount: mock?.questionsCount || 0,
-              followersCount: mock?.followersCount || 0,
-              isFollowing: mock?.isFollowing || false,
-            };
-          });
-          const remainingMocks = mockTagsData.filter(
-            (m) => !mapped.some((x) => x.name.toLowerCase() === m.name.toLowerCase()),
-          );
-          setTags([...mapped, ...remainingMocks]);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load real tags:', err);
-      });
+    loadTags();
   }, []);
+
+  const filteredTags = tags.filter((tag) => {
+    if (filterType === 'all') return true;
+    const nameLower = tag.name.toLowerCase();
+    const isLanguage = [
+      'javascript', 'typescript', 'python', 'java', 'c++', 'go (golang)', 'go', 'swift', 'html5', 'html', 'css', 'sass', 'css3'
+    ].some(lang => nameLower.includes(lang));
+    
+    if (filterType === 'language') return isLanguage;
+    if (filterType === 'tech') return !isLanguage;
+    return true;
+  });
+
+  const sortedTags = [...filteredTags].sort((a, b) => {
+    if (sortBy === 'posts') {
+      return b.postsCount - a.postsCount;
+    }
+    if (sortBy === 'questions') {
+      return b.questionsCount - a.questionsCount;
+    }
+    if (sortBy === 'followers') {
+      return b.followersCount - a.followersCount;
+    }
+    return 0;
+  });
 
   const indexOfLastItem = currentPage * pageSize;
   const indexOfFirstItem = indexOfLastItem - pageSize;
-  const currentTags = tags.slice(indexOfFirstItem, indexOfLastItem);
+  const currentTags = sortedTags.slice(indexOfFirstItem, indexOfLastItem);
 
-  const handleFollowToggle = (id: string) => {
-    setTags(prevTags =>
-      prevTags.map(tag =>
-        tag.id === id ? { ...tag, isFollowing: !tag.isFollowing } : tag
-      )
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
+        <Spin size="large" tip="Đang tải danh sách chủ đề..." />
+      </div>
     );
-  };
+  }
 
   return (
     <div style={{ padding: '30px', background: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
@@ -70,14 +71,21 @@ const TagsPage: React.FC = () => {
             CHỦ ĐỀ
           </span>
           <span style={{ fontSize: '15px', color: '#64748b', fontWeight: 500 }}>
-            ({tags.length})
+            ({filteredTags.length})
           </span>
         </div>
 
         <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ color: '#334155', fontSize: '14px', fontWeight: 500 }}>Loại</span>
-            <Select defaultValue="all" style={{ width: 160 }}>
+            <Select 
+              value={filterType} 
+              onChange={(value) => {
+                setFilterType(value);
+                setCurrentPage(1);
+              }} 
+              style={{ width: 160 }}
+            >
               <Option value="all">Tất cả các loại</Option>
               <Option value="tech">Công nghệ</Option>
               <Option value="language">Ngôn ngữ</Option>
@@ -86,7 +94,14 @@ const TagsPage: React.FC = () => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ color: '#334155', fontSize: '14px', fontWeight: 500 }}>Sắp xếp</span>
-            <Select defaultValue="followers" style={{ width: 160 }}>
+            <Select 
+              value={sortBy} 
+              onChange={(value) => {
+                setSortBy(value);
+                setCurrentPage(1);
+              }} 
+              style={{ width: 160 }}
+            >
               <Option value="followers">Người theo dõi</Option>
               <Option value="posts">Bài viết nhiều nhất</Option>
               <Option value="questions">Câu hỏi nhiều nhất</Option>
@@ -105,25 +120,29 @@ const TagsPage: React.FC = () => {
               style={{ background: 'transparent' }}
             >
             
-              <div style={{ 
-                width: '100px', 
-                height: '100px', 
-                background: '#ffffff', 
-                borderRadius: '8px', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                flexShrink: 0,
-                padding: '12px',
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
-                border: '1px solid #f1f5f9'
-              }}>
+              <div 
+                style={{ 
+                  width: '100px', 
+                  height: '100px', 
+                  background: '#ffffff', 
+                  borderRadius: '8px', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  padding: '12px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                  border: '1px solid #f1f5f9',
+                  cursor: 'pointer'
+                }}
+                onClick={() => history.push(`/tags/${tag.slug}`)}
+              >
                 <img 
                   src={tag.logo} 
                   alt={tag.name} 
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://placeholder.co/100';
+                    (e.target as HTMLImageElement).src = `https://placehold.co/100/e2e8f0/475569?text=${encodeURIComponent(tag.name)}`;
                   }}
                 />
               </div>
@@ -131,7 +150,10 @@ const TagsPage: React.FC = () => {
             
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: '2px' }}>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                <div 
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', cursor: 'pointer' }}
+                  onClick={() => history.push(`/tags/${tag.slug}`)}
+                >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="#f97316" style={{ flexShrink: 0 }}>
                     <path d="M6.18 18c0 .55-.22 1.05-.59 1.41-.37.37-.86.59-1.41.59s-1.05-.22-1.41-.59C2.41 19.05 2.18 18.55 2.18 18s.23-1.05.59-1.41c.37-.37.86-.59 1.41-.59s1.05.22 1.41.59c.37.36.59.86.59 1.41zM2.18 8.44c6.38 0 11.56 5.17 11.56 11.56h-2.91c0-4.78-3.87-8.65-8.65-8.65V8.44zM2.18 2v3.01c8.27 0 15 6.72 15 15h2.91C20.09 9.94 12.06 2 2.18 2z"/>
                   </svg>
@@ -195,7 +217,7 @@ const TagsPage: React.FC = () => {
         <Pagination 
           current={currentPage} 
           pageSize={pageSize} 
-          total={tags.length} 
+          total={filteredTags.length} 
           onChange={(page) => setCurrentPage(page)}
           showSizeChanger={false}
         />

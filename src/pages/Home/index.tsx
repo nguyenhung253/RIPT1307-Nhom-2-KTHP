@@ -38,89 +38,6 @@ const { Title, Text, Paragraph } = Typography;
 
 
 
-const mockSidebarQuestions = [
-  {
-    id: 1,
-    title:
-      'Hành trình học AWS Certified AI Practitioner – Không đơn giản như mình nghĩ',
-    votes: 1,
-    answers: 0,
-    views: 152,
-    comments: 0,
-    author: 'Russell Walker',
-  },
-  {
-    id: 2,
-    title:
-      'How did I pass AI-900 Exam? What actually worked in the preparation journey?',
-    votes: 0,
-    answers: 1,
-    views: 127,
-    comments: 0,
-    author: 'Russell Walker',
-  },
-  {
-    id: 3,
-    title: 'Cho mình hỏi về C# thread safe',
-    votes: 0,
-    answers: 1,
-    views: 128,
-    comments: 1,
-    author: 'Lộc',
-  },
-];
-
-const mockTopAuthors = [
-  {
-    id: 1,
-    name: 'Saitaman Q',
-    avatar: 'https://i.pravatar.cc/150?u=saitaman',
-    handle: '@khoaqh-2470',
-    posts: 128,
-  },
-  {
-    id: 2,
-    name: 'Minh Trí',
-    avatar:
-      'https://mautranhve.vn/wp-content/uploads/2025/10/avatar-fb-vo-tri-nam.jpg',
-    handle: '@minhtri.dev',
-    posts: 97,
-  },
-  {
-    id: 3,
-    name: 'Hồng Nhung',
-    avatar: 'https://i.ytimg.com/vi/gieefCit9BU/mqdefault.jpg',
-    handle: '@nhung.nt',
-    posts: 85,
-  },
-  {
-    id: 4,
-    name: 'Thanh Long',
-    avatar: 'https://i.pravatar.cc/150?u=thanhlong',
-    handle: '@longdev99',
-    posts: 74,
-  },
-  {
-    id: 5,
-    name: 'Thế Thì Chịu',
-    avatar:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQGn0ETpflRtvMruxeTCFnT34lP191eTaPjgA&s',
-    handle: '@hackker',
-    posts: 61,
-  },
-];
-
-const mockPopularTags = [
-  { name: 'JavaScript', count: 1240 },
-  { name: 'ReactJS', count: 980 },
-  { name: 'Python', count: 876 },
-  { name: 'Linux', count: 754 },
-  { name: 'Docker', count: 632 },
-  { name: 'Java', count: 590 },
-  { name: 'MySQL', count: 481 },
-  { name: 'TypeScript', count: 423 },
-];
-
 const HomePage = () => {
   const { posts, loadPosts, searchQuery, selectedTag, loading } = useModel('post.post');
   const [popularTags, setPopularTags] = useState<any[]>([]);
@@ -146,7 +63,7 @@ const HomePage = () => {
 
   const sidebarQuestions = useMemo(() => {
     if (!posts || posts.length === 0) {
-      return mockSidebarQuestions;
+      return [];
     }
     return posts.slice(0, 3).map((p: any) => ({
       id: p.id,
@@ -161,7 +78,7 @@ const HomePage = () => {
 
   const topAuthors = useMemo(() => {
     if (!posts || posts.length === 0) {
-      return mockTopAuthors;
+      return [];
     }
 
     const authorMap: Record<string, {

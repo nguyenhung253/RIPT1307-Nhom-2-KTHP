@@ -3,49 +3,11 @@ import { message } from 'antd';
 import { getPosts } from '@/services/post';
 import { dashboardService } from '@/services/dashboard';
 
-const mockRecentUsers: Dashboard.RecentUserItem[] = [
-  {
-    id: 'user-1',
-    name: 'Nguyễn Văn A',
-    email: 'nguyena@example.com',
-    role: 'Sinh viên',
-    joinDate: '2026-06-01',
-    status: 'Hoạt động',
-  },
-  {
-    id: 'user-2',
-    name: 'Trần Thị B',
-    email: 'tranb@example.com',
-    role: 'Giảng viên',
-    joinDate: '2026-05-28',
-    status: 'Hoạt động',
-  },
-];
-
-const mockReports: Dashboard.ReportItem[] = [
-  {
-    id: 1,
-    reportType: 'Nội dung không phù hợp',
-    reportedBy: 'Nguyễn Văn A',
-    status: 'Chưa xử lý',
-    date: '2026-06-03',
-    severity: 'Cao',
-  },
-  {
-    id: 2,
-    reportType: 'Spam',
-    reportedBy: 'Trần Thị B',
-    status: 'Đã xử lý',
-    date: '2026-06-02',
-    severity: 'Trung bình',
-  },
-];
-
 export default function useDashboardModel() {
   const [loading, setLoading] = useState(false);
   const [recentPosts, setRecentPosts] = useState<Dashboard.RecentPostItem[]>([]);
-  const [recentUsers, setRecentUsers] = useState<Dashboard.RecentUserItem[]>(mockRecentUsers);
-  const [reports, setReports] = useState<Dashboard.ReportItem[]>(mockReports);
+  const [recentUsers, setRecentUsers] = useState<Dashboard.RecentUserItem[]>([]);
+  const [reports, setReports] = useState<Dashboard.ReportItem[]>([]);
 
   const [stats, setStats] = useState<any>({
     totalUsers: 0,
