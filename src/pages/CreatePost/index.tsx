@@ -86,18 +86,71 @@ const CreatePost: React.FC = () => {
         }, 0);
     };
     const markdownToHtml = (text: string) => {
+        let headingCount = 0;
         return text
-            .replace(/^### (.*)$/gm, '<h3>$1</h3>')
-            .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-            .replace(/^# (.*)$/gm, '<h1>$1</h1>')
-            .replace(/^> (.*)$/gm, '<blockquote>$1</blockquote>')
-            .replace(/^- (.*)$/gm, '<div>• $1</div>')
-            .replace(/^1\. (.*)$/gm, '<div>1. $1</div>')
+            // 1. Fenced Code Blocks (```lang ... ```)
+            .replace(/```(\w*)\r?\n([\s\S]*?)\r?\n```/g, (match, lang, code) => {
+                const safeCode = code
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/\n/g, '__QSTACK_NL__')
+                    .replace(/\r/g, '');
+                return `<pre style="background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; border: 1px solid #e1e4e8; margin: 16px 0; position: relative; max-width: 100%;"><button onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').innerText); this.innerText='Copied!'; setTimeout(() => this.innerText='Copy', 2000)" style="position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,0.85); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-family: sans-serif; transition: all 0.2s;" onmouseover="this.style.background='#fff'; this.style.borderColor='#9ca3af'" onmouseout="this.style.background='rgba(255,255,255,0.85)'; this.style.borderColor='#d1d5db'">Copy</button><code class="language-${lang}" style="background: none; padding: 0; border-radius: 0; white-space: pre;">${safeCode}</code></pre>`;
+            })
+            // 2. Images
+            .replace(
+                /!\[(.*?)\]\((.*?)\)/g,
+                '<img src="$2" alt="$1" style="max-width: 100%; border-radius: 6px;" />',
+            )
+            // 3. Links
+            .replace(
+                /\[(.*?)\]\((.*?)\)/g,
+                '<a href="$2" target="_blank" rel="noreferrer">$1</a>',
+            )
+            // 4. Headings
+            .replace(/^(#{1,3})\s(.*)$/gm, (match, hashes, title) => {
+                headingCount++;
+                const id = `toc-heading-${headingCount}`;
+                const level = hashes.length;
+                if (level === 3) {
+                    return `<h3 id="${id}" style="font-size: 20px; margin: 16px 0 8px; font-weight: 600;">${title}</h3>`;
+                } else if (level === 2) {
+                    return `<h2 id="${id}" style="font-size: 24px; margin: 18px 0 10px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 5px;">${title}</h2>`;
+                } else {
+                    return `<h1 id="${id}" style="font-size: 28px; margin: 20px 0 12px; font-weight: 700;">${title}</h1>`;
+                }
+            })
+            // 5. Blockquotes
+            .replace(
+                /^> (.*)$/gm,
+                '<blockquote style="border-left: 4px solid #1677ff; padding: 8px 16px; background: #f0f7ff; color: #4b5563; margin: 12px 0; border-radius: 0 6px 6px 0;">$1</blockquote>',
+            )
+            // 6. Lists
+            .replace(/^- (.*)$/gm, '<div style="margin-left: 20px; margin-bottom: 4px;">• $1</div>')
+            .replace(/^1\. (.*)$/gm, '<div style="margin-left: 20px; margin-bottom: 4px;">1. $1</div>')
+            // 7. Bold, Italic, Strikethrough
             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
             .replace(/\*(.*?)\*/g, '<em>$1</em>')
             .replace(/~~(.*?)~~/g, '<del>$1</del>')
-            .replace(/`(.*?)`/g, '<code>$1</code>')
-            .replace(/\n/g, '<br />');
+            // 8. Backtick parser (handles both multi-line single backticks and inline backticks)
+            .replace(/`([\s\S]*?)`/g, (match, content) => {
+                if (content.includes('\n')) {
+                    const safeCode = content
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/\n/g, '__QSTACK_NL__')
+                        .replace(/\r/g, '');
+                    return `<pre style="background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; border: 1px solid #e1e4e8; margin: 16px 0; position: relative; max-width: 100%;"><button onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').innerText); this.innerText='Copied!'; setTimeout(() => this.innerText='Copy', 2000)" style="position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,0.85); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-family: sans-serif; transition: all 0.2s;" onmouseover="this.style.background='#fff'; this.style.borderColor='#9ca3af'" onmouseout="this.style.background='rgba(255,255,255,0.85)'; this.style.borderColor='#d1d5db'">Copy</button><code style="background: none; padding: 0; border-radius: 0; white-space: pre;">${safeCode}</code></pre>`;
+                } else {
+                    return `<code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #0f172a; border: 1px solid #e2e8f0;">${content}</code>`;
+                }
+            })
+            // 9. Newlines to <br />
+            .replace(/\n/g, '<br />')
+            // 10. Restore Fenced Code Block Newlines
+            .replace(/__QSTACK_NL__/g, '\n');
     };
     const insertLineMarkdown = (
         prefix: string,

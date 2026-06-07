@@ -33,121 +33,80 @@ import React, { useEffect, useState, useMemo } from 'react';
 import styles from './index.less';
 
 const { Title, Text, Paragraph } = Typography;
+// Chuyển đổi markdown sang html để hiển thị
 const markdownToHtml = (text: string) => {
+  let headingCount = 0;
   return text
+    // 1. Khối mã code định dạng (```ngôn-ngữ ... ```)
+    .replace(/```(\w*)\r?\n([\s\S]*?)\r?\n```/g, (match, lang, code) => {
+      const safeCode = code
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '__QSTACK_NL__')
+        .replace(/\r/g, '');
+      return `<pre style="background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; border: 1px solid #e1e4e8; margin: 16px 0; position: relative; max-width: 100%;"><button onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').innerText); this.innerText='Copied!'; setTimeout(() => this.innerText='Copy', 2000)" style="position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,0.85); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-family: sans-serif; transition: all 0.2s;" onmouseover="this.style.background='#fff'; this.style.borderColor='#9ca3af'" onmouseout="this.style.background='rgba(255,255,255,0.85)'; this.style.borderColor='#d1d5db'">Copy</button><code class="language-${lang}" style="background: none; padding: 0; border-radius: 0; white-space: pre;">${safeCode}</code></pre>`;
+    })
+    // 2. Hình ảnh
     .replace(
       /!\[(.*?)\]\((.*?)\)/g,
       '<img src="$2" alt="$1" style="max-width: 100%; border-radius: 6px;" />',
     )
+    // 3. Đường dẫn liên kết
     .replace(
       /\[(.*?)\]\((.*?)\)/g,
       '<a href="$2" target="_blank" rel="noreferrer">$1</a>',
     )
-    .replace(
-      /^### (.*)$/gm,
-      '<h3 style="font-size: 22px; margin: 16px 0 8px;">$1</h3>',
-    )
-    .replace(
-      /^## (.*)$/gm,
-      '<h2 style="font-size: 26px; margin: 18px 0 10px;">$1</h2>',
-    )
-    .replace(
-      /^# (.*)$/gm,
-      '<h1 style="font-size: 32px; margin: 20px 0 12px;">$1</h1>',
-    )
+    // 4. Tiêu đề (Headings H1-H3) để hiển thị trong mục lục
+    .replace(/^(#{1,3})\s(.*)$/gm, (match, hashes, title) => {
+      headingCount++;
+      const id = `toc-heading-${headingCount}`;
+      const level = hashes.length;
+      if (level === 3) {
+        return `<h3 id="${id}" style="font-size: 20px; margin: 16px 0 8px; font-weight: 600;">${title}</h3>`;
+      } else if (level === 2) {
+        return `<h2 id="${id}" style="font-size: 24px; margin: 18px 0 10px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 5px;">${title}</h2>`;
+      } else {
+        return `<h1 id="${id}" style="font-size: 28px; margin: 20px 0 12px; font-weight: 700;">${title}</h1>`;
+      }
+    })
+    // 5. Trích dẫn (Blockquotes)
     .replace(
       /^> (.*)$/gm,
-      '<blockquote style="border-left: 4px solid #d9d9d9; padding-left: 12px; color: #666; margin: 12px 0;">$1</blockquote>',
+      '<blockquote style="border-left: 4px solid #1677ff; padding: 8px 16px; background: #f0f7ff; color: #4b5563; margin: 12px 0; border-radius: 0 6px 6px 0;">$1</blockquote>',
     )
-    .replace(/^- (.*)$/gm, '<div style="margin-left: 20px;">• $1</div>')
-    .replace(/^1\. (.*)$/gm, '<div style="margin-left: 20px;">1. $1</div>')
+    // 6. Danh sách không thứ tự và có thứ tự (Lists)
+    .replace(/^- (.*)$/gm, '<div style="margin-left: 20px; margin-bottom: 4px;">• $1</div>')
+    .replace(/^1\. (.*)$/gm, '<div style="margin-left: 20px; margin-bottom: 4px;">1. $1</div>')
+    // 7. Chữ in đậm, in nghiêng, gạch ngang
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
     .replace(/~~(.*?)~~/g, '<del>$1</del>')
-    .replace(
-      /`(.*?)`/g,
-      '<code style="background: #f5f5f5; padding: 2px 5px; border-radius: 4px;">$1</code>',
-    )
-    .replace(/\n/g, '<br />');
+    // 8. Định dạng inline code hoặc khối mã với ký tự backtick
+    .replace(/`([\s\S]*?)`/g, (match, content) => {
+      if (content.includes('\n')) {
+        const safeCode = content
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\n/g, '__QSTACK_NL__')
+          .replace(/\r/g, '');
+        return `<pre style="background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; border: 1px solid #e1e4e8; margin: 16px 0; position: relative; max-width: 100%;"><button onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').innerText); this.innerText='Copied!'; setTimeout(() => this.innerText='Copy', 2000)" style="position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,0.85); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-family: sans-serif; transition: all 0.2s;" onmouseover="this.style.background='#fff'; this.style.borderColor='#9ca3af'" onmouseout="this.style.background='rgba(255,255,255,0.85)'; this.style.borderColor='#d1d5db'">Copy</button><code style="background: none; padding: 0; border-radius: 0; white-space: pre;">${safeCode}</code></pre>`;
+      } else {
+        return `<code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #0f172a; border: 1px solid #e2e8f0;">${content}</code>`;
+      }
+    })
+    // 9. Chuyển đổi ký tự xuống dòng thành thẻ <br />
+    .replace(/\n/g, '<br />')
+    // 10. Khôi phục lại ký tự xuống dòng trong các khối mã code
+    .replace(/__QSTACK_NL__/g, '\n');
 };
 
-// Mock data cho bài viết liên quan
-const relatedPosts = [
-  {
-    id: 1,
-    title: 'Những thứ mình ước đã biết trước khi đi thi HSG tỉnh',
-    author: 'Phạm Quang Hưng',
-    readTime: '1 phút đọc',
-    views: 739,
-    comments: 2,
-    bookmarks: 1,
-    upvotes: 6,
-  },
-  {
-    id: 2,
-    title: 'ChatGPT và 10 điều tôi tệ nhất có thể xảy ra',
-    author: 'Trung Đức',
-    readTime: '1 phút đọc',
-    views: 1400,
-    comments: 1,
-    bookmarks: 0,
-    upvotes: 17,
-  },
-  {
-    id: 3,
-    title: 'Observable sinh ra không phải để làm tất cả mọi thứ',
-    author: 'Cần Khắc Nguyên',
-    readTime: '6 phút đọc',
-    views: 741,
-    comments: 1,
-    bookmarks: 8,
-    upvotes: 6,
-  },
-  {
-    id: 4,
-    title: 'Observable là gì? Cách tạo ra Observable',
-    author: 'Nguyễn Văn Thuận',
-    readTime: '4 phút đọc',
-    views: 4500,
-    comments: 1,
-    bookmarks: 0,
-    upvotes: 1,
-  },
-];
 
-const postTags = [
-  { id: 'claude', name: 'Claude', slug: 'claude' },
-  { id: 'aicoding', name: 'AICoding', slug: 'aicoding' },
-  { id: 'gpt4o', name: 'GPT4o', slug: 'gpt4o' },
-  { id: 'grok3', name: 'Grok3', slug: 'grok3' },
-  { id: 'gemini-2-5', name: 'Gemini 2.5', slug: 'gemini-2-5' },
-];
-
-// Mock data cho comments
-const mockComments = [
-  {
-    id: 1,
-    author: 'Nguyễn Văn An',
-    avatar:
-      'https://mayweddingstudio.vn/wp-content/uploads/anh-avatar-fb-dep-9.webp',
-    time: '2 giờ trước',
-    content: 'Nói thế ai chẳng nói được ',
-    likes: 5,
-  },
-  {
-    id: 2,
-    author: 'Dev Gà',
-    avatar:
-      'https://wp-cms-media.s3.ap-east-1.amazonaws.com/lay_anh_dai_dien_facebook_dep_67_92644cd582.jpg',
-    time: '5 giờ trước',
-    content:
-      'Mình đang gặp vấn đề tương tự với PHP-FPM. Bài viết này giúp mình hiểu rõ hơn về cách config. Thanks!',
-    likes: 3,
-  },
-];
 
 const PostDetail: React.FC = () => {
   const { id } = useParams();
+  const { user } = useModel('auth.auth');
   const [showAvatar, setShowAvatar] = useState(false);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const {
@@ -185,14 +144,14 @@ const PostDetail: React.FC = () => {
 
   const displayRelatedPosts = useMemo(() => {
     if (!posts || posts.length === 0) {
-      return relatedPosts;
+      return [];
     }
 
     const currentTags = currentPost?.tags || [];
     const otherPosts = posts.filter((p) => String(p.id) !== String(id));
 
     if (otherPosts.length === 0) {
-      return relatedPosts;
+      return [];
     }
 
     // Score posts based on tag overlap
@@ -217,9 +176,26 @@ const PostDetail: React.FC = () => {
     }));
   }, [posts, currentPost, id]);
 
-  const isMockPostId = ['1', '2', '3', '4', '5', '6', '7', '8'].includes(
-    String(id),
-  );
+  const createdTocItems = useMemo(() => {
+    if (!currentPost?.content) return [];
+    const lines = currentPost.content.split('\n');
+    const items: { key: string; href: string; title: string }[] = [];
+    let headingCount = 0;
+    for (const line of lines) {
+      if (/^#{1,3}\s/.test(line)) {
+        headingCount++;
+        const title = line.replace(/^#{1,3}\s/, '').trim();
+        items.push({
+          key: String(headingCount),
+          href: `#toc-heading-${headingCount}`,
+          title: `${headingCount}. ${title}`,
+        });
+      }
+    }
+    return items;
+  }, [currentPost?.content]);
+
+
 
   if (loading) {
     return (
@@ -231,7 +207,7 @@ const PostDetail: React.FC = () => {
     );
   }
 
-  if (!currentPost && !isMockPostId) {
+  if (!currentPost) {
     return (
       <div className={styles.container}>
         <div style={{ padding: 40, textAlign: 'center' }}>
@@ -241,33 +217,15 @@ const PostDetail: React.FC = () => {
     );
   }
 
-  const detailTitle = currentPost
-    ? currentPost.title
-    : 'Ám ảnh "502 Bad Gateway": Giải phẫu PHP-FPM và nghệ thuật tối ưu Server chịu tải cao';
+  const detailTitle = currentPost.title;
+  const detailTags = currentPost.tags || [];
+  const detailStats = {
+    views: currentPost.viewCount || 0,
+    comments: currentPost.commentCount || 0,
+    bookmarks: 0,
+  };
 
-  const detailTags = currentPost ? currentPost.tags : postTags;
 
-  const detailStats = currentPost
-    ? {
-        views: 0,
-        comments: currentPost.commentCount,
-        bookmarks: 0,
-      }
-    : {
-        views: 23,
-        comments: 1,
-        bookmarks: 1,
-      };
-
-  const createdTocItems = currentPost?.content
-    ? currentPost.content
-        .split('\n')
-        .filter((line) => /^#{1,3}\s/.test(line))
-        .map((line, index) => ({
-          key: String(index + 1),
-          title: line.replace(/^#{1,3}\s/, ''),
-        }))
-    : [];
   return (
     <>
       <Spin spinning={loading} size="large">
@@ -281,34 +239,27 @@ const PostDetail: React.FC = () => {
                   showAvatar ? styles.show : ''
                 }`}
               >
-                {currentPost ? (
-                  currentPost.author?.avatarUrl ? (
-                    <Avatar
-                      size={48}
-                      src={currentPost.author.avatarUrl}
-                      style={{
-                        border: '1px solid #e0e0e0',
-                      }}
-                    />
-                  ) : (
-                    <Avatar
-                      size={48}
-                      style={{
-                        backgroundColor: '#fff',
-                        color: '#5488c7',
-                        border: '1px solid #e0e0e0',
-                        fontSize: 22,
-                      }}
-                    >
-                      {currentPost.author?.fullName?.charAt(0).toUpperCase() ||
-                        'M'}
-                    </Avatar>
-                  )
+                {currentPost.author?.avatarUrl ? (
+                  <Avatar
+                    size={48}
+                    src={currentPost.author.avatarUrl}
+                    style={{
+                      border: '1px solid #e0e0e0',
+                    }}
+                  />
                 ) : (
                   <Avatar
                     size={48}
-                    src="https://phongvu.vn/cong-nghe/wp-content/uploads/2024/09/Meme-meo-gian-doi-4.jpg"
-                  />
+                    style={{
+                      backgroundColor: '#fff',
+                      color: '#5488c7',
+                      border: '1px solid #e0e0e0',
+                      fontSize: 22,
+                    }}
+                  >
+                    {currentPost.author?.fullName?.charAt(0).toUpperCase() ||
+                      'M'}
+                  </Avatar>
                 )}
               </div>
 
@@ -323,7 +274,7 @@ const PostDetail: React.FC = () => {
                 />
 
                 <div className={styles.voteCount}>
-                  {currentPost ? currentPost.voteCount : 0}
+                  {currentPost.voteCount || 0}
                 </div>
 
                 <CaretDownOutlined
@@ -368,63 +319,50 @@ const PostDetail: React.FC = () => {
               <Row align="middle" justify="space-between">
                 <Col>
                   <Space align="center" size="middle">
-                    {currentPost ? (
-                      currentPost.author?.avatarUrl ? (
-                        <Avatar
-                          size={48}
-                          src={currentPost.author.avatarUrl}
-                          style={{
-                            border: '1px solid #e0e0e0',
-                          }}
-                        />
-                      ) : (
-                        <Avatar
-                          size={48}
-                          style={{
-                            backgroundColor: '#fff',
-                            color: '#5488c7',
-                            border: '1px solid #e0e0e0',
-                            fontSize: 22,
-                          }}
-                        >
-                          {currentPost.author?.fullName?.charAt(0).toUpperCase() || 'M'}
-                        </Avatar>
-                      )
+                    {currentPost.author?.avatarUrl ? (
+                      <Avatar
+                        size={48}
+                        src={currentPost.author.avatarUrl}
+                        style={{
+                          border: '1px solid #e0e0e0',
+                        }}
+                      />
                     ) : (
                       <Avatar
                         size={48}
-                        src="https://phongvu.vn/cong-nghe/wp-content/uploads/2024/09/Meme-meo-gian-doi-4.jpg"
-                      />
+                        style={{
+                          backgroundColor: '#fff',
+                          color: '#5488c7',
+                          border: '1px solid #e0e0e0',
+                          fontSize: 22,
+                        }}
+                      >
+                        {currentPost.author?.fullName?.charAt(0).toUpperCase() || 'M'}
+                      </Avatar>
                     )}
                     <div>
                       <Space align="baseline">
                         <Text strong className={styles.authorName}>
-                          {currentPost?.author?.fullName || 'Nguyễn Huy Hoàng'}
+                          {currentPost.author?.fullName || 'Người dùng QStack'}
                         </Text>
 
                         <Text type="secondary" className={styles.authorHandle}>
-                          @{currentPost?.author?.id || 'anonymous'}
+                          @{currentPost.author?.id || 'anonymous'}
                         </Text>
-
-                        {!currentPost && (
-                          <Button size="small" className={styles.followBtn}>
-                            Theo dõi
-                          </Button>
-                        )}
                       </Space>
                       <div className={styles.authorStats}>
                         <Space size="middle">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <StarFilled style={{ color: '#ffc53d', fontSize: 14 }} />{' '}
-                            {currentPost ? 0 : '6.5K'}
+                            0
                           </span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <TeamOutlined style={{ color: '#8c8c8c', fontSize: 14 }} />{' '}
-                            {currentPost ? 0 : 92}
+                            0
                           </span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <EditOutlined style={{ color: '#8c8c8c', fontSize: 14 }} />{' '}
-                            {currentPost ? 1 : 454}
+                            1
                           </span>
                         </Space>
                       </div>
@@ -433,9 +371,7 @@ const PostDetail: React.FC = () => {
                 </Col>
                 <Col style={{ textAlign: 'right' }}>
                   <Text type="secondary" className={styles.publishMeta}>
-                    {currentPost
-                      ? 'Đã đăng vừa xong - 1 phút đọc'
-                      : 'Đã đăng vào khoảng 6 giờ trước - 9 phút đọc'}
+                    Đã đăng vào ngày {new Date(currentPost.createdAt).toLocaleDateString('vi-VN')}
                   </Text>
                   <div className={styles.postStats}>
                     <Space size="large">
@@ -459,96 +395,11 @@ const PostDetail: React.FC = () => {
             </Title>
 
             <div className={styles.postContent}>
-              {currentPost ? (
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: markdownToHtml(currentPost.content || ''),
-                  }}
-                />
-              ) : (
-                <>
-                  <Paragraph>Chào anh em cộng đồng QStack!</Paragraph>
-                  <Paragraph>
-                    Khi mới học code Laravel, chúng ta thường gõ{' '}
-                    <Text code>php artisan serve</Text>, thấy web chạy ầm ầm và
-                    tự nhủ: &quot;Dễ ợt!&quot;.
-                  </Paragraph>
-                  <Paragraph>
-                    Nhưng khi đưa ứng dụng lên Production (chạy thực tế), bạn
-                    không thể dùng lệnh đó mãi được. Đó là lúc chúng ta làm quen
-                    với mô hình Nginx đứng trước và PHP-FPM đứng sau xử lý code.
-                    Mọi thứ tưởng chừng êm đềm cho đến một ngày đẹp trời, app
-                    của bạn có chương trình Sale, traffic tăng vọt và đùng...
-                    &quot;502 Bad Gateway&quot; hiện ra trắng xóa màn hình. Bạn
-                    toát mồ hôi hột restart lại service, nó sống lại được vài
-                    phút rồi lại chết tiếp.
-                  </Paragraph>
-                  <Title level={2} id="section-1">
-                    1. Cỗ máy thời gian: Tại sao chúng ta cần PHP-FPM?
-                  </Title>
-                  <Paragraph>
-                    Để hiểu tận gốc rễ, hãy lùi lại một chút về thời kỳ đồ đá
-                    của Web. Ngày xưa, khi Web chủ yếu là các trang HTML tĩnh,
-                    Web Server (như Apache) chỉ việc đọc file và trả về cho
-                    Client.
-                  </Paragraph>
-                  <Paragraph>
-                    Khi PHP ra đời để tạo web động, Apache cần một cách để giao
-                    tiếp với script PHP. Ban đầu người ta dùng CGI (Common
-                    Gateway Interface). Cách hoạt động của CGI cực kỳ &quot;cục
-                    súc&quot;: Với mỗi request tới, nó tạo ra một process mới
-                    hoàn toàn, load cấu hình PHP, chạy script, trả kết quả rồi
-                    hủy process đó đi.
-                  </Paragraph>
-
-                  <Title level={2} id="section-2">
-                    2. Mô hình Nginx và PHP-FPM: Lễ tân và Nhà bếp
-                  </Title>
-                  <Paragraph>
-                    Hãy tưởng tượng Server của bạn như một nhà hàng:
-                  </Paragraph>
-                  <ul>
-                    <li>
-                      <strong>Nginx</strong> là anh chàng Lễ tân kiêm chạy bàn.
-                      Rất nhanh nhẹn, có thể nhận hàng ngàn order cùng lúc, phục
-                      vụ luôn các món nước giải khát đóng chai (Static files như
-                      ảnh, css, js).
-                    </li>
-                    <li>
-                      <strong>PHP-FPM</strong> là khu vực Nhà bếp. Đây là nơi
-                      chế biến các món ăn phức tạp (thực thi code PHP, query
-                      database).
-                    </li>
-                  </ul>
-
-                  <Title level={2} id="section-3">
-                    3. Nghệ thuật config PHP-FPM: Đừng để mặc định!
-                  </Title>
-                  <Paragraph>
-                    Vấn đề lớn nhất khiến server sập là do cấu hình mặc định của
-                    PHP-FPM thường được thiết lập rất an toàn và nhỏ gọn, không
-                    phù hợp cho môi trường Production thực tế.
-                  </Paragraph>
-
-                  <Title level={2} id="section-4">
-                    4. Tuyệt chiêu &quot;Xương máu&quot; bảo vệ Server
-                  </Title>
-                  <Paragraph>
-                    Sử dụng các công cụ cache như Redis hoặc Memcached để giảm
-                    tải cho DB. Giới hạn timeout chặt chẽ để process không bị
-                    treo vĩnh viễn.
-                  </Paragraph>
-
-                  <Title level={2} id="section-5">
-                    5. Lời kết
-                  </Title>
-                  <Paragraph>
-                    Tối ưu Server là một nghệ thuật và người quản trị hệ thống
-                    là một nghệ sĩ. Chúc các bạn may mắn trong đợt tải cao sắp
-                    tới!
-                  </Paragraph>
-                </>
-              )}
+              <div
+                dangerouslySetInnerHTML={{
+                  __html: markdownToHtml(currentPost.content || ''),
+                }}
+              />
 
               {/* Tags Section */}
               <Divider style={{ margin: '28px 0 24px' }} />
@@ -576,58 +427,13 @@ const PostDetail: React.FC = () => {
                 MỤC LỤC
               </Text>
               <Divider className={styles.tocDivider} />
-              {currentPost ? (
-                createdTocItems.length > 0 ? (
-                  <div>
-                    {createdTocItems.map((item, index) => (
-                      <div
-                        key={item.key}
-                        style={{
-                          fontSize: 14,
-                          marginBottom: 12,
-                          color: '#333',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {index + 1}. {item.title}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <Text type="secondary">Bài viết vừa tạo</Text>
-                )
-              ) : (
+              {createdTocItems.length > 0 ? (
                 <Anchor
                   affix={false}
-                  items={[
-                    {
-                      key: '1',
-                      href: '#section-1',
-                      title:
-                        '1. Cỗ máy thời gian: Tại sao chúng ta cần PHP-FPM?',
-                    },
-                    {
-                      key: '2',
-                      href: '#section-2',
-                      title: '2. Mô hình Nginx và PHP-FPM: Lễ tân và Nhà bếp',
-                    },
-                    {
-                      key: '3',
-                      href: '#section-3',
-                      title: '3. Nghệ thuật config PHP-FPM: Đừng để mặc định!',
-                    },
-                    {
-                      key: '4',
-                      href: '#section-4',
-                      title: '4. Tuyệt chiêu "Xương máu" bảo vệ Server',
-                    },
-                    {
-                      key: '5',
-                      href: '#section-5',
-                      title: '5. Lời kết',
-                    },
-                  ]}
+                  items={createdTocItems}
                 />
+              ) : (
+                <Text type="secondary">Bài viết không có mục lục</Text>
               )}
             </div>
           </Col>
@@ -687,329 +493,285 @@ const PostDetail: React.FC = () => {
             Bình luận
           </Title>
 
-          {currentPost ? (
-            <>
-              <Form
-                layout="vertical"
-                onFinish={(values: { comment: string }) => {
-                  addComment(values.comment);
-                }}
+          {user ? (
+            <Form
+              layout="vertical"
+              onFinish={(values: { comment: string }) => {
+                addComment(values.comment);
+              }}
+            >
+              <Form.Item
+                name="comment"
+                rules={[
+                  {
+                    required: true,
+                    message: 'Vui lòng nhập bình luận',
+                  },
+                ]}
               >
-                <Form.Item
-                  name="comment"
-                  rules={[
-                    {
-                      required: true,
-                      message: 'Vui lòng nhập bình luận',
-                    },
-                  ]}
+                <Input.TextArea
+                  rows={3}
+                  placeholder="Nhập bình luận của bạn..."
+                />
+              </Form.Item>
+
+              <Button type="primary" htmlType="submit">
+                Gửi bình luận
+              </Button>
+            </Form>
+          ) : (
+            <div className={styles.commentForm}>
+              <Text type="secondary" className={styles.loginPrompt}>
+                💬 Đăng nhập để bình luận
+              </Text>
+            </div>
+          )}
+
+          <Divider style={{ margin: '24px 0' }} />
+
+          {(currentPost.comments || []).map((comment) => (
+            <div key={comment.id} className={styles.commentItem}>
+              <div className={styles.commentWrapper}>
+                <Avatar
+                  size={40}
+                  src={
+                    typeof comment.author === 'object'
+                      ? comment.author?.avatarUrl
+                      : undefined
+                  }
+                  style={{
+                    flexShrink: 0,
+                    backgroundColor: '#1677ff',
+                  }}
                 >
-                  <Input.TextArea
-                    rows={3}
-                    placeholder="Nhập bình luận của bạn..."
-                  />
-                </Form.Item>
+                  {typeof comment.author === 'string'
+                    ? comment.author.charAt(0).toUpperCase()
+                    : comment.author?.fullName?.charAt(0).toUpperCase() ||
+                      'M'}
+                </Avatar>
 
-                <Button type="primary" htmlType="submit">
-                  Gửi bình luận
-                </Button>
-              </Form>
+                <div className={styles.commentContent}>
+                  <div className={styles.commentHeader}>
+                    <Space size={8} align="center">
+                      <Text strong className={styles.commentAuthor}>
+                        {typeof comment.author === 'string'
+                          ? comment.author
+                          : comment.author?.fullName ||
+                            'Người dùng ẩn danh'}
+                      </Text>
+                      <Text type="secondary" className={styles.commentTime}>
+                        {new Date(comment.createdAt).toLocaleDateString(
+                          'vi-VN',
+                        )}
+                      </Text>
+                    </Space>
+                  </div>
 
-              <Divider style={{ margin: '24px 0' }} />
+                  <Paragraph className={styles.commentText}>
+                    {comment.content}
+                  </Paragraph>
 
-              {(currentPost.comments || []).map((comment) => (
-                <div key={comment.id} className={styles.commentItem}>
-                  <div className={styles.commentWrapper}>
-                    <Avatar
-                      size={40}
-                      src={
-                        typeof comment.author === 'object'
-                          ? comment.author?.avatarUrl
-                          : undefined
-                      }
-                      style={{
-                        flexShrink: 0,
-                        backgroundColor: '#1677ff',
-                      }}
-                    >
-                      {typeof comment.author === 'string'
-                        ? comment.author.charAt(0).toUpperCase()
-                        : comment.author?.fullName?.charAt(0).toUpperCase() ||
-                          'M'}
-                    </Avatar>
+                  <div className={styles.commentActions}>
+                    <Space size={16}>
+                      <Space size={4} align="center" style={{ marginRight: 8 }}>
+                        <Button
+                          type="text"
+                          size="small"
+                          style={{ padding: 4 }}
+                          onClick={() => voteComment(comment.id, 1)}
+                        >
+                          <CaretUpOutlined style={{ fontSize: 16 }} />
+                        </Button>
+                        <Text strong style={{ fontSize: 14, minWidth: 16, textAlign: 'center', color: '#555' }}>
+                          {comment.voteCount || 0}
+                        </Text>
+                        <Button
+                          type="text"
+                          size="small"
+                          style={{ padding: 4 }}
+                          onClick={() => voteComment(comment.id, -1)}
+                        >
+                          <CaretDownOutlined style={{ fontSize: 16 }} />
+                        </Button>
+                      </Space>
 
-                    <div className={styles.commentContent}>
-                      <div className={styles.commentHeader}>
-                        <Space size={8} align="center">
-                          <Text strong className={styles.commentAuthor}>
-                            {typeof comment.author === 'string'
-                              ? comment.author
-                              : comment.author?.fullName ||
-                                'Người dùng ẩn danh'}
-                          </Text>
-                          <Text type="secondary" className={styles.commentTime}>
-                            {new Date(comment.createdAt).toLocaleDateString(
-                              'vi-VN',
-                            )}
-                          </Text>
-                        </Space>
-                      </div>
-
-                      <Paragraph className={styles.commentText}>
-                        {comment.content}
-                      </Paragraph>
-
-                      <div className={styles.commentActions}>
-                        <Space size={16}>
-                          <Space size={4} align="center" style={{ marginRight: 8 }}>
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{ padding: 4 }}
-                              onClick={() => voteComment(comment.id, 1)}
-                            >
-                              <CaretUpOutlined style={{ fontSize: 16 }} />
-                            </Button>
-                            <Text strong style={{ fontSize: 14, minWidth: 16, textAlign: 'center', color: '#555' }}>
-                              {comment.voteCount || 0}
-                            </Text>
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{ padding: 4 }}
-                              onClick={() => voteComment(comment.id, -1)}
-                            >
-                              <CaretDownOutlined style={{ fontSize: 16 }} />
-                            </Button>
-                          </Space>
-
-                          <Button
-                            type="text"
-                            size="small"
-                            className={styles.replyBtn}
-                            onClick={() => {
-                              if (replyingTo === comment.id) {
-                                setReplyingTo(null); // Đóng form nếu đang mở
-                              } else {
-                                setReplyingTo(comment.id); // Mở form cho comment này
-                              }
-                            }}
-                          >
-                            {replyingTo === comment.id ? 'Hủy' : 'Trả lời'}
-                          </Button>
-
-                          <Button
-                            type="text"
-                            size="small"
-                            className={styles.shareBtn}
-                          >
-                            Chia sẻ
-                          </Button>
-
-                          <Button
-                            type="text"
-                            size="small"
-                            className={styles.moreBtn}
-                            icon={<span>•••</span>}
-                          />
-                        </Space>
-                      </div>
-
-                      {(comment.replies || []).map((reply) => (
-                        <div key={reply.id} className={styles.replyItem}>
-                          <Avatar
-                            size={32}
-                            src={
-                              typeof reply.author === 'object'
-                                ? reply.author?.avatarUrl
-                                : undefined
+                      {user && (
+                        <Button
+                          type="text"
+                          size="small"
+                          className={styles.replyBtn}
+                          onClick={() => {
+                            if (replyingTo === comment.id) {
+                              setReplyingTo(null); // Đóng form nếu đang mở
+                            } else {
+                              setReplyingTo(comment.id); // Mở form cho comment này
                             }
-                            style={{
-                              flexShrink: 0,
-                              backgroundColor: '#52c41a',
-                            }}
-                          >
-                            {typeof reply.author === 'string'
-                              ? reply.author.charAt(0).toUpperCase()
-                              : reply.author?.fullName
-                                  ?.charAt(0)
-                                  .toUpperCase() || 'R'}
-                          </Avatar>
-
-                          <div className={styles.replyContent}>
-                            <div className={styles.replyHeader}>
-                              <Space size={8} align="center">
-                                <Text strong className={styles.replyAuthor}>
-                                  {typeof reply.author === 'string'
-                                    ? reply.author
-                                    : reply.author?.fullName ||
-                                      'Người dùng ẩn danh'}
-                                </Text>
-                                <Text
-                                  type="secondary"
-                                  className={styles.replyTime}
-                                >
-                                  {new Date(reply.createdAt).toLocaleDateString(
-                                    'vi-VN',
-                                  )}
-                                </Text>
-                              </Space>
-                            </div>
-
-                            <Paragraph className={styles.replyText}>
-                              {reply.content}
-                            </Paragraph>
-
-                            <div className={styles.replyActions}>
-                              <Space size={12}>
-                                <Space size={2} align="center" style={{ marginRight: 6 }}>
-                                  <Button
-                                    type="text"
-                                    size="small"
-                                    style={{ padding: 2 }}
-                                    onClick={() => voteReply(comment.id, reply.id, 1)}
-                                  >
-                                    <CaretUpOutlined style={{ fontSize: 14 }} />
-                                  </Button>
-                                  <Text strong style={{ fontSize: 13, minWidth: 12, textAlign: 'center', color: '#666' }}>
-                                    {reply.voteCount || 0}
-                                  </Text>
-                                  <Button
-                                    type="text"
-                                    size="small"
-                                    style={{ padding: 2 }}
-                                    onClick={() => voteReply(comment.id, reply.id, -1)}
-                                  >
-                                    <CaretDownOutlined style={{ fontSize: 14 }} />
-                                  </Button>
-                                </Space>
-                                <Button
-                                  type="text"
-                                  size="small"
-                                  className={styles.replyBtn}
-                                >
-                                  Trả lời
-                                </Button>
-                                <Button
-                                  type="text"
-                                  size="small"
-                                  className={styles.shareBtn}
-                                >
-                                  Chia sẻ
-                                </Button>
-                                <Button
-                                  type="text"
-                                  size="small"
-                                  className={styles.moreBtn}
-                                  icon={<span>•••</span>}
-                                />
-                              </Space>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-
-                      {replyingTo === comment.id && (
-                        <Form
-                          layout="vertical"
-                          className={styles.replyForm}
-                          onFinish={(values: { reply: string }) => {
-                            addReply(comment.id, values.reply);
-                            setReplyingTo(null);
                           }}
                         >
-                          <Form.Item
-                            name="reply"
-                            style={{ marginBottom: 8 }}
-                            rules={[
-                              {
-                                required: true,
-                                message: 'Vui lòng nhập nội dung trả lời',
-                              },
-                            ]}
-                          >
-                            <Input.TextArea
-                              rows={2}
-                              placeholder="Viết câu trả lời..."
-                              className={styles.replyInput}
-                              autoFocus
-                            />
-                          </Form.Item>
-
-                          <Space>
-                            <Button
-                              size="small"
-                              type="primary"
-                              htmlType="submit"
-                              className={styles.replySubmitBtn}
-                            >
-                              Gửi
-                            </Button>
-                            <Button
-                              size="small"
-                              onClick={() => setReplyingTo(null)}
-                            >
-                              Hủy
-                            </Button>
-                          </Space>
-                        </Form>
+                          {replyingTo === comment.id ? 'Hủy' : 'Trả lời'}
+                        </Button>
                       )}
-                    </div>
+
+                      <Button
+                        type="text"
+                        size="small"
+                        className={styles.shareBtn}
+                      >
+                        Chia sẻ
+                      </Button>
+
+                      <Button
+                        type="text"
+                        size="small"
+                        className={styles.moreBtn}
+                        icon={<span>•••</span>}
+                      />
+                    </Space>
                   </div>
-                </div>
-              ))}
-            </>
-          ) : (
-            <>
-              {mockComments.length > 0 ? (
-                <div className={styles.commentsList}>
-                  {mockComments.map((comment) => (
-                    <div key={comment.id} className={styles.commentItem}>
-                      <Avatar src={comment.avatar} size={48} />
 
-                      <div className={styles.commentContent}>
-                        <div className={styles.commentHeader}>
-                          <Text strong className={styles.commentAuthor}>
-                            {comment.author}
-                          </Text>
+                  {(comment.replies || []).map((reply) => (
+                    <div key={reply.id} className={styles.replyItem}>
+                      <Avatar
+                        size={32}
+                        src={
+                          typeof reply.author === 'object'
+                            ? reply.author?.avatarUrl
+                            : undefined
+                        }
+                        style={{
+                          flexShrink: 0,
+                          backgroundColor: '#52c41a',
+                        }}
+                      >
+                        {typeof reply.author === 'string'
+                          ? reply.author.charAt(0).toUpperCase()
+                          : reply.author?.fullName
+                              ?.charAt(0)
+                              .toUpperCase() || 'R'}
+                      </Avatar>
 
-                          <Text type="secondary" className={styles.commentTime}>
-                            {comment.time}
-                          </Text>
+                      <div className={styles.replyContent}>
+                        <div className={styles.replyHeader}>
+                          <Space size={8} align="center">
+                            <Text strong className={styles.replyAuthor}>
+                              {typeof reply.author === 'string'
+                                ? reply.author
+                                : reply.author?.fullName ||
+                                  'Người dùng ẩn danh'}
+                            </Text>
+                            <Text
+                              type="secondary"
+                              className={styles.replyTime}
+                            >
+                              {new Date(reply.createdAt).toLocaleDateString(
+                                'vi-VN',
+                              )}
+                            </Text>
+                          </Space>
                         </div>
 
-                        <Paragraph className={styles.commentText}>
-                          {comment.content}
+                        <Paragraph className={styles.replyText}>
+                          {reply.content}
                         </Paragraph>
 
-                        <div className={styles.commentActions}>
-                          <Button
-                            type="text"
-                            size="small"
-                            className={styles.likeBtn}
-                          >
-                            <LikeOutlined /> {comment.likes}
-                          </Button>
-
-                          <Button type="text" size="small">
-                            Trả lời
-                          </Button>
+                        <div className={styles.replyActions}>
+                          <Space size={12}>
+                            <Space size={2} align="center" style={{ marginRight: 6 }}>
+                              <Button
+                                type="text"
+                                size="small"
+                                style={{ padding: 2 }}
+                                onClick={() => voteReply(comment.id, reply.id, 1)}
+                              >
+                                <CaretUpOutlined style={{ fontSize: 14 }} />
+                              </Button>
+                              <Text strong style={{ fontSize: 13, minWidth: 12, textAlign: 'center', color: '#666' }}>
+                                {reply.voteCount || 0}
+                              </Text>
+                              <Button
+                                type="text"
+                                size="small"
+                                style={{ padding: 2 }}
+                                onClick={() => voteReply(comment.id, reply.id, -1)}
+                              >
+                                <CaretDownOutlined style={{ fontSize: 14 }} />
+                              </Button>
+                            </Space>
+                            <Button
+                              type="text"
+                              size="small"
+                              className={styles.replyBtn}
+                            >
+                              Trả lời
+                            </Button>
+                            <Button
+                              type="text"
+                              size="small"
+                              className={styles.shareBtn}
+                            >
+                              Chia sẻ
+                            </Button>
+                            <Button
+                              type="text"
+                              size="small"
+                              className={styles.moreBtn}
+                              icon={<span>•••</span>}
+                            />
+                          </Space>
                         </div>
                       </div>
                     </div>
                   ))}
+
+                  {replyingTo === comment.id && user && (
+                    <Form
+                      layout="vertical"
+                      className={styles.replyForm}
+                      onFinish={(values: { reply: string }) => {
+                        addReply(comment.id, values.reply);
+                        setReplyingTo(null);
+                      }}
+                    >
+                      <Form.Item
+                        name="reply"
+                        style={{ marginBottom: 8 }}
+                        rules={[
+                          {
+                            required: true,
+                            message: 'Vui lòng nhập nội dung trả lời',
+                          },
+                        ]}
+                      >
+                        <Input.TextArea
+                          rows={2}
+                          placeholder="Viết câu trả lời..."
+                          className={styles.replyInput}
+                          autoFocus
+                        />
+                      </Form.Item>
+
+                      <Space>
+                        <Button
+                          size="small"
+                          type="primary"
+                          htmlType="submit"
+                          className={styles.replySubmitBtn}
+                        >
+                          Gửi
+                        </Button>
+                        <Button
+                          size="small"
+                          onClick={() => setReplyingTo(null)}
+                        >
+                          Hủy
+                        </Button>
+                      </Space>
+                    </Form>
+                  )}
                 </div>
-              ) : null}
-
-              <Divider style={{ margin: '24px 0' }} />
-
-              <div className={styles.commentForm}>
-                <Text type="secondary" className={styles.loginPrompt}>
-                  💬 Đăng nhập để bình luận
-                </Text>
               </div>
-            </>
-          )}
+            </div>
+          ))}
         </div>
         </div>
       </Spin>

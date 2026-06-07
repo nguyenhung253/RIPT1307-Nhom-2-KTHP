@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useModel } from '@umijs/max';
 import {
   getNotificationsApi,
   getUnreadCountApi,
@@ -9,15 +10,16 @@ import {
 import { socket } from '@/services/socket';
 
 export default function useNotificationModel() {
+  const { user } = useModel('auth.auth');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const isLoggedIn = () => Boolean(localStorage.getItem('token'));
+  const isLoggedIn = () => Boolean(user);
 
   const loadNotifications = async () => {
     if (!isLoggedIn()) return;
     try {
       const res = await getNotificationsApi(1, 20);
-      setNotifications(res.list || []);
+      setNotifications(Array.isArray(res) ? res : (res as any).list || []);
     } catch (error) {
       console.error('Load notifications failed:', error);
     }
@@ -61,7 +63,11 @@ export default function useNotificationModel() {
 
   // Real-time updates
   useEffect(() => {
-    if (!isLoggedIn()) return;
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
 
     // Load initial values
     loadNotifications();
@@ -83,7 +89,7 @@ export default function useNotificationModel() {
       socket.off('notification:new', handleNewNotification);
       socket.off('notification:unread-count', handleUnreadCount);
     };
-  }, []);
+  }, [user]);
 
   return {
     notifications,
