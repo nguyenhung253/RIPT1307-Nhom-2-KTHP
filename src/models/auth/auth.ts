@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { message } from 'antd';
+import { history } from '@umijs/max';
 
 import {
   loginApi,
@@ -10,6 +11,7 @@ import {
   changePasswordApi,
   verifyEmailApi,
   resendVerificationApi,
+  resetPasswordApi,
 } from '@/services/auth';
 
 export default function useAuthModel() {
@@ -184,6 +186,24 @@ export default function useAuthModel() {
     localStorage.removeItem('user');
     setUser(null);
     message.success('Đăng xuất thành công');
+    history.push('/login');
+  };
+
+  // =====================
+  // RESET PASSWORD
+  // =====================
+  const resetPassword = async (token: string, newPassword: string): Promise<boolean> => {
+    setLoading(true);
+    try {
+      await resetPasswordApi(token, newPassword);
+      message.success('Đặt lại mật khẩu thành công!');
+      return true;
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Đặt lại mật khẩu thất bại');
+      return false;
+    } finally {
+      setLoading(false);
+    }
   };
 
   // =====================
@@ -200,6 +220,7 @@ export default function useAuthModel() {
     verifyEmail,
     resendVerification,
     logout,
+    resetPassword,
     fetchCurrentUser,
   };
 }

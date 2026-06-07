@@ -1,8 +1,12 @@
 import request from '../request';
 
 export const dashboardService = {
+  async getStatsApi(): Promise<any> {
+    return request.get('/admin/stats');
+  },
+
   async listUsersApi(params?: { page?: number; limit?: number }): Promise<{ data: any[]; total: number }> {
-    const res = await request.get('/admin/users', { params });
+    const res: any = await request.get('/admin/users', { params });
     if (res && Array.isArray(res)) {
       return { data: res, total: res.length };
     }
@@ -31,4 +35,20 @@ export const dashboardService = {
   async deleteCommentApi(commentId: string): Promise<any> {
     return request.delete(`/admin/comments/${commentId}`);
   },
+
+  async createUserApi(data: any): Promise<any> {
+    return request.post('/admin/users', data);
+  },
+
+  async updateUserApi(userId: string, data: any): Promise<any> {
+    return request.patch(`/admin/users/${userId}`, data);
+  },
 };
+
+export type DashboardStat = Dashboard.DashboardStat;
+export type AnalyticsPostData = Dashboard.AnalyticsPostData;
+export type UserGrowthData = Dashboard.UserGrowthData;
+export type InteractionData = Dashboard.InteractionData;
+export type RecentPostItem = Dashboard.RecentPostItem;
+export type RecentUserItem = Dashboard.RecentUserItem;
+export type ReportItem = Dashboard.ReportItem;

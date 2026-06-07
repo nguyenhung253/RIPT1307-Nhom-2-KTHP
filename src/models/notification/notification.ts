@@ -5,7 +5,7 @@ import {
   markAllAsReadApi,
   markAsReadApi,
   NotificationItem,
-} from '@/services/notificationService';
+} from '@/services/notification';
 import { socket } from '@/services/socket';
 
 export default function useNotificationModel() {

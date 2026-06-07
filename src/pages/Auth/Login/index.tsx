@@ -3,6 +3,7 @@ import {
   MailOutlined,
   GithubOutlined,
   GoogleOutlined,
+  HomeOutlined,
 } from '@ant-design/icons';
 
 import { history, useModel } from '@umijs/max';
@@ -42,6 +43,15 @@ export default function LoginPage() {
 
   return (
     <div className={styles.wrapper}>
+      <Button
+        type="default"
+        icon={<HomeOutlined />}
+        className={styles.backHomeBtn}
+        onClick={() => history.push('/home')}
+      >
+        Về trang chủ
+      </Button>
+
       <div className={styles.card}>
         <div className={styles.header}>
           <div className={styles.brand}>

@@ -45,7 +45,11 @@ export const layout = () => {
         <span
           onClick={() => {
             if (menuItemProps.path) {
-              history.push(menuItemProps.path);
+              if (menuItemProps.path === '/home') {
+                history.push('/home?reset=' + Date.now());
+              } else {
+                history.push(menuItemProps.path);
+              }
             }
           }}
           style={{
@@ -61,11 +65,15 @@ export const layout = () => {
 
     rightContentRender: () => <Navbar />,
 
-    // Ẩn banner khi đang ở trang tạo bài viết (từ manh-fe-post-interaction)
+    // Ẩn banner khi đang ở trang tạo bài viết (từ manh-fe-post-interaction) hoặc trang tags
     childrenRender: (children: React.ReactNode) => {
+      const shouldHideBanner = 
+        ['/post/create', '/chatroom', '/dashboard'].includes(history.location.pathname) ||
+        history.location.pathname.startsWith('/tags');
+
       return (
         <App>
-          {!['/post/create', '/chatroom', '/dashboard'].includes(history.location.pathname) && (
+          {!shouldHideBanner && (
             <div style={{ width: '100%', background: '#09081e' }}>
               <img
                 src="/banner-mayfest.png"

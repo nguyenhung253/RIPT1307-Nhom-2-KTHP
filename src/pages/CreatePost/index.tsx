@@ -19,11 +19,11 @@ import {
     InfoCircleOutlined,
 } from '@ant-design/icons';
 import { history, useModel } from '@umijs/max';
-import type { CreatePostForm } from '@/types/post';
+import type { CreatePostForm } from '@/services/post';
 import { Button, Form, Input, Select, message } from 'antd';
 import React, { useRef, useState, useEffect } from 'react';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
-import { getTagsApi } from '@/services/tagService';
+import { getTagsApi } from '@/services/tag';
 
 const CreatePost: React.FC = () => {
     const [form] = Form.useForm<CreatePostForm>();
@@ -210,6 +210,8 @@ const CreatePost: React.FC = () => {
             style={{
                 background: '#fff',
                 border: '1px solid #d9d9d9',
+                borderRadius: '8px',
+                padding: isFullscreen ? '24px' : '32px',
                 minHeight: 'calc(100vh - 230px)',
                 position: isFullscreen ? 'fixed' : 'relative',
                 top: isFullscreen ? 0 : undefined,
@@ -237,6 +239,7 @@ const CreatePost: React.FC = () => {
                             message: 'Tiêu đề tối đa 200 ký tự',
                         },
                     ]}
+                    style={{ marginBottom: 20 }}
                 >
                     <Input
                         placeholder="Tiêu đề"
@@ -247,6 +250,7 @@ const CreatePost: React.FC = () => {
                             fontSize: 18,
                             padding: '0 16px',
                             border: '1px solid #e5e5e5',
+                            borderRadius: '6px',
                         }}
                     />
                 </Form.Item>
@@ -255,7 +259,7 @@ const CreatePost: React.FC = () => {
                     style={{
                         display: 'flex',
                         gap: 16,
-                        marginBottom: 24,
+                        marginBottom: 20,
                     }}
                 >
                     <Form.Item
@@ -270,20 +274,28 @@ const CreatePost: React.FC = () => {
                     >
                         <Select
                             mode="multiple"
+                            size="large"
                             placeholder="Gắn thẻ bài viết của bạn. Tối đa 5 thẻ. Ít nhất 1 thẻ."
-                            style={{ width: '100%' }}
+                            style={{ width: '100%', borderRadius: '6px' }}
                             options={tagOptions}
                         />
                     </Form.Item>
 
                     <Button
                         htmlType="button"
+                        size="large"
+                        style={{ borderRadius: '6px' }}
                         onClick={() => history.push('/home')}
                     >
                         Hủy
                     </Button>
 
-                    <Button type="primary" htmlType="submit">
+                    <Button
+                        type="primary"
+                        size="large"
+                        style={{ borderRadius: '6px' }}
+                        htmlType="submit"
+                    >
                         Xuất bản bài viết
                     </Button>
                 </div>
@@ -292,6 +304,7 @@ const CreatePost: React.FC = () => {
                     style={{
                         background: '#fff',
                         border: '1px solid #d9d9d9',
+                        borderRadius: '6px',
                         minHeight: 520,
                     }}
                 >

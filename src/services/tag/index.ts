@@ -1,12 +1,21 @@
 import request from '../request';
 
-export interface Tag {
-  id: string;
-  name: string;
-  slug: string;
-  postCount?: number;
-}
+const getTagLogoUrl = (name: string): string => {
+  const cleanName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${cleanName}/${cleanName}-original.svg`;
+};
 
-export const getTagsApi = async (): Promise<Tag[]> => {
+export const mapApiTagToTagItem = (t: Tag.Tag): Tag.TagItem => ({
+  id: t.id,
+  name: t.name,
+  slug: t.slug,
+  logo: t.logoUrl || getTagLogoUrl(t.name),
+  postsCount: t.postCount || 0,
+  questionsCount: 0,
+  followersCount: 0,
+  isFollowing: false,
+});
+
+export const getTagsApi = async (): Promise<Tag.Tag[]> => {
   return request.get('/tags');
 };

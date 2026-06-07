@@ -124,28 +124,10 @@ export default function useChatRoomModel() {
       // Kiểm tra xem user đã join room này chưa
       const isJoined = myRooms.some((r) => r.id === roomId);
 
-      // Nếu chưa join, tự động join
+      // Nếu chưa join, không tự động join và không tải tin nhắn/socket
       if (!isJoined) {
-        try {
-          await chatRoomService.joinRoomApi(roomId);
-          // Thêm vào myRooms sau khi join thành công
-          setMyRooms((prev) => {
-            // Tránh duplicate
-            if (prev.some((r) => r.id === roomId)) return prev;
-            return [...prev, selectedRoom];
-          });
-          console.log('Auto-joined room:', selectedRoom.name);
-        } catch (err: any) {
-          console.error('Auto-join failed:', err);
-          // Nếu user đã là member, API sẽ trả về message "Bạn đã là thành viên"
-          // Trong trường hợp này, vẫn thêm vào myRooms
-          if (err?.message?.includes('đã là thành viên')) {
-            setMyRooms((prev) => {
-              if (prev.some((r) => r.id === roomId)) return prev;
-              return [...prev, selectedRoom];
-            });
-          }
-        }
+        setMessages([]);
+        return;
       }
 
       // Join socket room
@@ -157,11 +139,10 @@ export default function useChatRoomModel() {
           roomId,
         );
         if (historyMessages) {
-          setMessages(
-            historyMessages.map((m) =>
-              mapApiMessageToChatMessage(m, currentUser?.id),
-            ),
+          const mapped = historyMessages.map((m) =>
+            mapApiMessageToChatMessage(m, currentUser?.id),
           );
+          setMessages(mapped.reverse());
         }
       } catch (err) {
         console.error('Failed to load room messages:', err);
@@ -173,7 +154,7 @@ export default function useChatRoomModel() {
     return () => {
       socket.emit('chat:leave-room', roomId);
     };
-  }, [selectedRoom, currentUser]);
+  }, [selectedRoom, currentUser, myRooms]);
 
   // Listen to incoming real-time socket messages
   useEffect(() => {

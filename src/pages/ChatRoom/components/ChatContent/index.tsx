@@ -4,7 +4,7 @@ import { Avatar, Button, Dropdown, Popconfirm, message } from 'antd';
 
 import MessageInput from '../MessageInput';
 
-import type { ChatContentProps } from '@/types/chatRoom';
+import type { ChatContentProps } from '@/services/chatRoom';
 
 import styles from './index.less';
 
@@ -206,7 +206,13 @@ export default function ChatContent({
         )}
       </div>
 
-      <MessageInput sendMessage={sendMessage} />
+      {room.id === 'general' || room.id === 'aws' || joined ? (
+        <MessageInput sendMessage={sendMessage} />
+      ) : (
+        <div style={{ padding: '20px', textAlign: 'center', background: '#fff', borderTop: '1px solid #e8e8e8', color: '#888', fontSize: '14px' }}>
+          Bạn cần nhấn nút <strong>"Tham gia room"</strong> ở góc trên để có thể gửi và nhận tin nhắn trong phòng chat này.
+        </div>
+      )}
     </div>
   );
 }

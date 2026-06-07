@@ -70,3 +70,16 @@ export const resendVerificationApi = async (email: string): Promise<void> => {
   return request.post('/auth/resend-verification', { email });
 };
 
+// =====================
+// RESET PASSWORD
+// =====================
+export const resetPasswordApi = async (token: string, newPassword: string): Promise<void> => {
+  return request.post('/auth/reset-password', { token, newPassword });
+};
+
+export type LoginPayload = Auth.LoginPayload;
+export type RegisterPayload = Auth.RegisterPayload;
+export type ForgotPasswordPayload = Auth.ForgotPasswordPayload;
+export type AuthResponse = Auth.AuthResponse;
+export type User = Auth.User;
+

@@ -79,3 +79,13 @@ export const chatRoomService = {
     return updated;
   },
 };
+
+export type ViewMode = ChatRoom.ViewMode;
+export type RoomMember = ChatRoom.RoomMember;
+export type ChatMessage = ChatRoom.ChatMessage;
+export type Room = ChatRoom.Room;
+export type ChatRoomModel = ChatRoom.ChatRoomModel;
+export type RoomSidebarProps = ChatRoom.RoomSidebarProps;
+export type ChatContentProps = ChatRoom.ChatContentProps;
+export type RoomInfoProps = ChatRoom.RoomInfoProps;
+export type MessageInputProps = ChatRoom.MessageInputProps;
